@@ -16,7 +16,7 @@ For help setting up and using the app, follow [Quick start](/guides/quick-start/
 
 | Build                                  | Reference                                      | What it provides                                                                                                             |
 | :------------------------------------- | :--------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| Links and QR codes for Mankai          | [Deep links](/api/source-links/)               | URL formats for adding sources, opening manga details, and configuring sync.                                                 |
+| Links and QR codes for Mankai          | [Deep links](/api/deep-links/)                 | URL formats for adding sources, opening manga details, and configuring sync.                                                 |
 | A JavaScript content source            | [JavaScript plugins](/api/javascript-plugins/) | A JSON manifest and callbacks for browsing, search, manga details, chapters, and images.                                     |
 | A Mankai-compatible manga server       | [Mankai Compatible API](/api/http-api/)        | Compatible HTTP endpoints called by Mankai's HTTP plugin for browsing, authentication, search, and library update checks.    |
 | Editing for a Mankai Compatible source | [Editor API](/api/editor-api/)                 | Optional endpoints that extend the Mankai Compatible API to manage manga, chapter groups, chapters, covers, and page images. |

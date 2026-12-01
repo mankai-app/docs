@@ -14,6 +14,12 @@ const translations = (ja, cn, tw) => ({ ja, 'zh-CN': cn, 'zh-TW': tw })
 
 export default defineConfig({
   site,
+  redirects: {
+    '/api/source-links': '/api/deep-links/',
+    '/ja/api/source-links': '/ja/api/deep-links/',
+    '/zh-cn/api/source-links': '/zh-cn/api/deep-links/',
+    '/zh-tw/api/source-links': '/zh-tw/api/deep-links/',
+  },
   integrations: [
     starlight({
       title: 'Mankai',
@@ -94,7 +100,7 @@ export default defineConfig({
           collapsed: true,
           items: [
             { slug: 'api/overview' },
-            { slug: 'api/source-links' },
+            { slug: 'api/deep-links' },
             { slug: 'api/javascript-plugins' },
             { slug: 'api/http-api' },
             { slug: 'api/editor-api' },
