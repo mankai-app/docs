@@ -7,7 +7,7 @@ sidebar:
 
 この仕様は、オンラインのソースから [Mankai](https://github.com/mankai-app/mankai) に漫画を提供するプラグインの JSON 形式と JavaScript API を説明します。
 
-JavaScript プラグインは読み取り専用のソースです。アプリは URL または貼り付けられた JSON からマニフェストを読み込み、非表示の WebKit Web ビューでコールバックスクリプトを実行します。
+JavaScript プラグインは読み取り専用のソースです。Mankai は URL または貼り付けられた JSON からマニフェストを読み込みます。
 
 JavaScript ソースプラグインの作成には、[mankai-app/plugin](https://github.com/mankai-app/plugin) テンプレートを利用できます。
 
@@ -90,47 +90,46 @@ interface JsPluginManifest {
 
 ### メタデータのフィールド
 
-| フィールド              | 型                                   | 説明                                                                                                                            |
-| :---------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
-| `id`                    | `string`                             | 変更されない、全体で一意なプラグイン識別子です。永続ストレージの保存範囲の識別にも使います。                                    |
-| `name`                  | `string`                             | 表示名です。省略すると ID を使います。                                                                                          |
-| `version`               | `string`                             | アプリに表示され、更新の比較に使われるプラグインのバージョンです。                                                              |
-| `description`           | `string`                             | ソース設定に表示する短い説明です。                                                                                              |
-| `authors`               | `string[]`                           | プラグインの作者です。既定値は `[]` です。                                                                                      |
-| `repository`            | `string`                             | ソースコードまたはプロジェクトの URL です。                                                                                     |
-| `icon`                  | `string`                             | ソースのカスタムアイコンを指定する HTTP(S) URL です。                                                                           |
-| `homePage`              | `string`                             | ソースのウェブサイトの HTTP(S) URL です。ウェブサイトへのリンクには `repository` より優先して使われます。                       |
-| `updatesUrl`            | `string`                             | 更新確認に使うマニフェストの URL です。                                                                                         |
-| `availableGenres`       | `Genre[]`                            | ソースが対応するジャンルです。既定値は `[]` です。                                                                              |
-| `availableCustomGenres` | `string[]`                           | ソースが対応するカスタムジャンルです。既定値は `[]` です。                                                                      |
-| `availableCustomSorts`  | `string[]`                           | ソース独自の並び替え候補です。既定値は `[]` です。                                                                              |
-| `scripts`               | `Record<string, string>`             | 下記のスクリプト名をキーとする JavaScript ソースです。未知のキーは無視されます。                                                |
-| `authentication`        | `Authentication`                     | 任意のログイン方式。                                                                                                            |
-| `configs`               | `Config[]`                           | ユーザーが変更でき、スクリプトから参照できる設定です。既定値は `[]` です。                                                      |
-| `getImageHeaders`       | `Record<string, string>`             | 指定すると、Mankai はすべての画像 URL をこのヘッダー付きのネイティブリクエストで取得し、`getImage` スクリプトを呼び出しません。 |
-| `cooldown`              | `Cooldown`                           | 任意のリクエスト間隔と画像の同時取得数の制限です。                                                                              |
-| `capabilities`          | `PluginCapability[]`                 | プラグインが対応する操作です。                                                                                                  |
-| `localizations`         | `Record<string, PluginLocalization>` | 言語タグごとのソースメタデータの上書きです。[ローカライズ](/ja/api/localizations/#source-localizations)を参照してください。     |
+| フィールド              | 型                                   | 説明                                                                                                                        |
+| :---------------------- | :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| `id`                    | `string`                             | 変更されない、全体で一意なプラグイン識別子です。永続ストレージの保存範囲の識別にも使います。                                |
+| `name`                  | `string`                             | 表示名です。省略すると ID を使います。                                                                                      |
+| `version`               | `string`                             | アプリに表示され、更新の比較に使われるプラグインのバージョンです。                                                          |
+| `description`           | `string`                             | ソース設定に表示する短い説明です。                                                                                          |
+| `authors`               | `string[]`                           | プラグインの作者です。既定値は `[]` です。                                                                                  |
+| `repository`            | `string`                             | ソースコードまたはプロジェクトの URL です。                                                                                 |
+| `icon`                  | `string`                             | ソースのカスタムアイコンを指定する HTTP(S) URL です。                                                                       |
+| `homePage`              | `string`                             | ソースのウェブサイトの HTTP(S) URL です。ウェブサイトへのリンクには `repository` より優先して使われます。                   |
+| `updatesUrl`            | `string`                             | 更新確認に使うマニフェストの URL です。                                                                                     |
+| `availableGenres`       | `Genre[]`                            | ソースが対応するジャンルです。既定値は `[]` です。                                                                          |
+| `availableCustomGenres` | `string[]`                           | ソースが対応するカスタムジャンルです。既定値は `[]` です。                                                                  |
+| `availableCustomSorts`  | `string[]`                           | ソース独自の並び替え候補です。既定値は `[]` です。                                                                          |
+| `scripts`               | `Record<string, string>`             | 下記のスクリプト名をキーとする JavaScript ソースです。未知のキーは無視されます。                                            |
+| `authentication`        | `Authentication`                     | 任意のログイン方式。                                                                                                        |
+| `configs`               | `Config[]`                           | ユーザーが変更でき、スクリプトから参照できる設定です。既定値は `[]` です。                                                  |
+| `getImageHeaders`       | `Record<string, string>`             | 指定すると、Mankai はこのヘッダーを使って画像を取得し、`getImage` を省略します。                                            |
+| `cooldown`              | `Cooldown`                           | 任意のリクエスト間隔と画像の同時取得数の制限です。                                                                          |
+| `capabilities`          | `PluginCapability[]`                 | プラグインが対応する操作です。                                                                                              |
+| `localizations`         | `Record<string, PluginLocalization>` | 言語タグごとのソースメタデータの上書きです。[ローカライズ](/ja/api/localizations/#source-localizations)を参照してください。 |
 
 ### スクリプトの形式
 
-各スクリプトの値は、関数とエクスポートマーカーを含む文字列です。
+各スクリプトの値は、関数をデフォルトエクスポートする自己完結型の ECMAScript モジュールを含む文字列です。関数は同期でも非同期でも構いません。Mankai は結果を待ちます。
 
-<!-- prettier-ignore -->
 ```js
-async function isOnline() {
+export default async function isOnline() {
   const response = await fetch('https://example.com/')
   return response.ok
 }
-
-export{isOnline as default};
 ```
 
-マーカーは `export{functionName as default};` の形式にする必要があります。Mankai は実行前にマーカーを取り除き、指定された名前の関数を呼び出します。関数は同期でも非同期でも構いません。Mankai は結果を待機します。スクリプトには、エクスポートする関数に加えて補助関数を含めることもできます。
+ローカルの依存関係は、マニフェストに含める前に各コールバックモジュールにバンドルしてください。
 
-:::caution[未実装のコールバック]
+モジュールレベルの変数は、同じコールバックの呼び出し間で値を保持できます。複数のコールバックで共有するデータやアプリの再起動後も必要なデータには、[永続ストレージ](#persistent-storage)を使ってください。
 
-マニフェストはスクリプトが不足していても読み込まれますが、存在しないコールバックを呼び出すと実行時に失敗します。プラグインが宣言する各機能に対応するコールバックを用意してください。`getImage` の代わりに `getImageHeaders` を使うこともできます。
+:::caution[コールバックのエラー]
+
+スクリプトの欠落、モジュールの読み込み失敗、無効なデフォルトエクスポートは、該当するコールバックの呼び出し時にエラーになります。プラグインが宣言する各機能に対応するコールバックを用意してください。画像の取得には `getImageHeaders` も使えます。
 
 :::
 
@@ -210,17 +209,14 @@ interface LoginCookie {
 
 検索候補として使える文字列の配列を返します。マニフェストのキーは単数形の `getSuggestion` です。
 
-<!-- prettier-ignore -->
 ```js
-async function getSuggestion(query) {
+export default async function getSuggestion(query) {
   const response = await fetch(
     `https://example.com/suggestions?q=${encodeURIComponent(query)}`,
   )
   if (!response.ok) return []
   return await response.json()
 }
-
-export{getSuggestion as default};
 ```
 
 ### `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)`
@@ -260,9 +256,8 @@ interface MangaUpdate extends Manga {
 }
 ```
 
-<!-- prettier-ignore -->
 ```js
-async function getMangaUpdates(mangas) {
+export default async function getMangaUpdates(mangas) {
   const response = await fetch('https://example.com/manga/updates', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -271,31 +266,26 @@ async function getMangaUpdates(mangas) {
   if (!response.ok) return []
   return await response.json()
 }
-
-export{getMangaUpdates as default};
 ```
 
 たとえば `{ id: "completed-series", updates: false, status: 2 }` を返すと、未読の更新として表示せずに状態を更新できます。
 
 ### `getDetailedManga(id)`
 
-完全な `DetailedManga` オブジェクトを返します。Mankai は戻り値を JSON にシリアライズしてからデコードするため、JSON 文字列ではなく JavaScript オブジェクトを返してください。
+JSON で表現できる値を含む完全な `DetailedManga` オブジェクトを返します。
 
 ### `getChapter(manga, chapter)`
 
 `chapter` の画像 URL を表示順に返します。`manga` は `getDetailedManga` が返した完全なオブジェクトで、`chapter` は選択されたチャプターのオブジェクトです。Mankai は後から各画像 URL を `getImage` に渡すため、画像 URL は絶対 URL にしてください。
 
-<!-- prettier-ignore -->
 ```js
-async function getChapter(manga, chapter) {
+export default async function getChapter(manga, chapter) {
   const response = await fetch(
     `https://example.com/manga/${encodeURIComponent(manga.id)}/chapter/${encodeURIComponent(chapter.id)}`,
   )
   if (!response.ok) return []
   return await response.json()
 }
-
-export{getChapter as default};
 ```
 
 ### `getImage(url)`
@@ -303,7 +293,7 @@ export{getChapter as default};
 `getImageHeaders` がない場合、Mankai は表紙とチャプターのページに対してこのスクリプトを呼び出します。次のいずれかを返せます。
 
 1. 画像のバイト列を Base64 でエンコードした文字列です。`data:image/...;base64,` の接頭辞は含めないでください。
-2. Mankai にネイティブリクエストを指示するオブジェクトです。
+2. Mankai が画像の取得に使う URL とヘッダーを指定するオブジェクトです。
 
    ```ts
    interface ImageProxyRequest {
@@ -314,9 +304,8 @@ export{getChapter as default};
 
 例を示します。
 
-<!-- prettier-ignore -->
 ```js
-async function getImage(url) {
+export default async function getImage(url) {
   return {
     url,
     headers: {
@@ -325,11 +314,9 @@ async function getImage(url) {
     },
   }
 }
-
-export{getImage as default};
 ```
 
-マニフェストに `getImageHeaders` がある場合は、すべての画像 URL に対して同等のネイティブリクエストが自動的に行われます。
+マニフェストに `getImageHeaders` がある場合、Mankai はすべての画像を指定されたヘッダー付きで取得します。
 
 ```json
 {
@@ -459,11 +446,13 @@ historical, sports, mature, mecha
 
 ## 実行環境の補助関数
 
-Mankai はすべてのコールバックスクリプトに、以下の補助関数を注入します。
+すべてのコールバックモジュールで以下の補助関数を使えます。
 
 ### `fetch(url, options)`
 
-実行環境は、ネイティブのネットワーク処理を使う `fetch` を提供します。対応するリクエストオプションは次のとおりです。
+Mankai は、同じプラグインの `fetch` と画像のダウンロードでクッキーを共有します。
+
+絶対 HTTP(S) URL を指定します。対応するリクエストオプションは以下のとおりです。
 
 ```ts
 interface FetchOptions {
@@ -481,23 +470,31 @@ interface FetchResponse {
   status: number
   statusText: string
   url: string
-  headers: Headers
+  headers: FetchResponseHeaders
   text(): Promise<string>
   json(): Promise<any>
   blob(): Promise<Blob>
   arrayBuffer(): Promise<ArrayBuffer>
 }
+
+interface FetchResponseHeaders {
+  get(name: string): string | undefined
+  has(name: string): boolean
+  entries(): [string, string][]
+  keys(): string[]
+  values(): string[]
+}
 ```
 
 :::note[fetch のエラー処理]
 
-`2xx` 以外のレスポンスでも Promise は成功し、`ok` が `false` になります。`ok` または `status` を使って処理してください。ネットワークエラーや無効な URL による失敗では、Promise が拒否されます。リクエストとレスポンスのボディはネイティブブリッジを通して転送されるため、バイナリのレスポンスには `arrayBuffer()` を使ってください。
+`2xx` 以外のレスポンスでも Promise は成功し、`ok` が `false` になります。`ok` または `status` を使って処理してください。ネットワークエラーや無効な URL による失敗では、Promise が拒否されます。バイナリのレスポンスには `arrayBuffer()` を使ってください。
 
 :::
 
 ### `console.log(...values)`
 
-`console.log` の出力先は Mankai の JavaScript プラグインログに変更されています。開発中のプラグインの問題を調べる際に使えます。
+Mankai の JavaScript プラグインログにメッセージを出力します。
 
 ```js
 console.log('searching', query)
@@ -516,7 +513,7 @@ const simplified = await t2s('繁體轉簡體')
 
 ### `getConfigs()`
 
-マニフェストで宣言された設定の現在値を、配列で返します。
+マニフェストで宣言された設定の現在値を、配列で返します。呼び出しごとに最新の設定を取得するには、コールバック内で `getConfigs()` を呼び出してください。
 
 ```ts
 interface ConfigValue {

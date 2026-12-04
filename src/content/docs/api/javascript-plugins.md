@@ -7,7 +7,7 @@ sidebar:
 
 This specification describes the JSON format and JavaScript API for plugins that provide manga from an online source to [Mankai](https://github.com/mankai-app/mankai).
 
-JavaScript plugins are read-only sources. The app loads the manifest from a URL or from pasted JSON, then executes the callback scripts in a hidden WebKit web view.
+JavaScript plugins are read-only sources. Mankai loads the manifest from a URL or from pasted JSON.
 
 Use the [mankai-app/plugin](https://github.com/mankai-app/plugin) template as a starting point for a JavaScript source plugin.
 
@@ -107,30 +107,29 @@ interface JsPluginManifest {
 | `scripts`               | `Record<string, string>`             | JavaScript source keyed by the script names below. Unknown keys are ignored.                                                       |
 | `authentication`        | `Authentication`                     | Optional sign-in method. See [Authentication](#authentication).                                                                    |
 | `configs`               | `Config[]`                           | User-configurable values exposed to the scripts. Defaults to `[]`.                                                                 |
-| `getImageHeaders`       | `Record<string, string>`             | If present, Mankai downloads every image URL with these native request headers and does not call the `getImage` script.            |
+| `getImageHeaders`       | `Record<string, string>`             | If present, Mankai downloads images with these headers and skips `getImage`.                                                       |
 | `cooldown`              | `Cooldown`                           | Optional request throttling and image concurrency limits.                                                                          |
 | `capabilities`          | `PluginCapability[]`                 | Operations supported by the plugin.                                                                                                |
 | `localizations`         | `Record<string, PluginLocalization>` | Optional source metadata overrides by language tag. See [Source metadata localizations](/api/localizations/#source-localizations). |
 
 ### Script format
 
-Every script value is a string containing a function and an export marker:
+Each script value is a string containing a self-contained ECMAScript module that default-exports a function. The function can be synchronous or asynchronous. Mankai awaits its result.
 
-<!-- prettier-ignore -->
 ```js
-async function isOnline() {
+export default async function isOnline() {
   const response = await fetch('https://example.com/')
   return response.ok
 }
-
-export{isOnline as default};
 ```
 
-The marker must use the form `export{functionName as default};`. Mankai removes the marker before execution and calls the named function. Functions may be synchronous or asynchronous. Mankai awaits their result. A script can contain helper functions as well as its exported function.
+Bundle local dependencies into each callback module before putting it in the manifest.
 
-:::caution[Missing callbacks]
+Module-level variables can retain values between calls to the same callback. Use [persistent storage](#persistent-storage) for data shared across callbacks or needed after an app restart.
 
-The manifest parser does not reject a missing script, but invoking a missing callback fails at runtime. Provide the callbacks for every capability your plugin advertises. You can use `getImageHeaders` instead of `getImage`.
+:::caution[Callback errors]
+
+Mankai reports missing scripts, module load errors, and invalid default exports when it calls the affected callback. Provide the callbacks for every capability your plugin advertises. You can use `getImageHeaders` instead of `getImage`.
 
 :::
 
@@ -208,17 +207,14 @@ Return `true` when the source is reachable and usable. Otherwise, return `false`
 
 Return an array of strings suitable for search suggestions. The manifest key is singular: `getSuggestion`.
 
-<!-- prettier-ignore -->
 ```js
-async function getSuggestion(query) {
+export default async function getSuggestion(query) {
   const response = await fetch(
     `https://example.com/suggestions?q=${encodeURIComponent(query)}`,
   )
   if (!response.ok) return []
   return await response.json()
 }
-
-export{getSuggestion as default};
 ```
 
 ### `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)`
@@ -258,9 +254,8 @@ interface MangaUpdate extends Manga {
 }
 ```
 
-<!-- prettier-ignore -->
 ```js
-async function getMangaUpdates(mangas) {
+export default async function getMangaUpdates(mangas) {
   const response = await fetch('https://example.com/manga/updates', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -269,31 +264,26 @@ async function getMangaUpdates(mangas) {
   if (!response.ok) return []
   return await response.json()
 }
-
-export{getMangaUpdates as default};
 ```
 
 For example, a plugin can return `{ id: "completed-series", updates: false, status: 2 }` to refresh the status without showing an unread update.
 
 ### `getDetailedManga(id)`
 
-Return a full `DetailedManga` object. Mankai serializes the returned value to JSON before decoding it, so return a JavaScript object rather than a JSON string.
+Return a complete `DetailedManga` object with JSON-compatible values.
 
 ### `getChapter(manga, chapter)`
 
 Return the ordered image URLs for `chapter`. The `manga` argument is the full object returned by `getDetailedManga`, and `chapter` is the selected chapter object. Image URLs should be absolute URLs because Mankai later passes each one to `getImage`.
 
-<!-- prettier-ignore -->
 ```js
-async function getChapter(manga, chapter) {
+export default async function getChapter(manga, chapter) {
   const response = await fetch(
     `https://example.com/manga/${encodeURIComponent(manga.id)}/chapter/${encodeURIComponent(chapter.id)}`,
   )
   if (!response.ok) return []
   return await response.json()
 }
-
-export{getChapter as default};
 ```
 
 ### `getImage(url)`
@@ -301,7 +291,7 @@ export{getChapter as default};
 When `getImageHeaders` is not present, Mankai calls this script for covers and chapter pages. It accepts either of these results:
 
 1. A base64-encoded string containing the raw image bytes. Do not include a `data:image/...;base64,` prefix.
-2. An object that tells Mankai to make a native request:
+2. An object with the URL and headers Mankai should use to download the image.
 
    ```ts
    interface ImageProxyRequest {
@@ -312,9 +302,8 @@ When `getImageHeaders` is not present, Mankai calls this script for covers and c
 
 For example:
 
-<!-- prettier-ignore -->
 ```js
-async function getImage(url) {
+export default async function getImage(url) {
   return {
     url,
     headers: {
@@ -323,11 +312,9 @@ async function getImage(url) {
     },
   }
 }
-
-export{getImage as default};
 ```
 
-If the manifest contains `getImageHeaders`, the equivalent native request is made automatically for every image URL:
+If the manifest contains `getImageHeaders`, Mankai uses those headers to download every image.
 
 ```json
 {
@@ -455,11 +442,13 @@ The status filter accepts `1` for ongoing or `2` for completed. Enable `listBySt
 
 ## Runtime helpers
 
-Mankai injects the following helpers into every callback script.
+These helpers are available in every callback module.
 
 ### `fetch(url, options)`
 
-The runtime provides a `fetch` implementation that uses the app's native networking. It supports the following request options:
+Mankai shares cookies between `fetch` and image downloads for the same plugin.
+
+Use an absolute HTTP(S) URL. The helper supports these request options.
 
 ```ts
 interface FetchOptions {
@@ -477,23 +466,31 @@ interface FetchResponse {
   status: number
   statusText: string
   url: string
-  headers: Headers
+  headers: FetchResponseHeaders
   text(): Promise<string>
   json(): Promise<any>
   blob(): Promise<Blob>
   arrayBuffer(): Promise<ArrayBuffer>
 }
+
+interface FetchResponseHeaders {
+  get(name: string): string | undefined
+  has(name: string): boolean
+  entries(): [string, string][]
+  keys(): string[]
+  values(): string[]
+}
 ```
 
 :::note[Fetch errors]
 
-Non-2xx responses resolve normally with `ok === false`. Check `ok` or `status` to handle them. Network failures and invalid URLs reject the promise. Request and response bodies are transferred through the native bridge, so use `arrayBuffer()` when the response is binary.
+Non-2xx responses resolve normally with `ok === false`. Check `ok` or `status` to handle them. Network failures and invalid URLs reject the promise. Use `arrayBuffer()` for binary responses.
 
 :::
 
 ### `console.log(...values)`
 
-`console.log` is redirected to Mankai's JavaScript plugin log. It is useful for diagnosing a plugin during development:
+Writes a message to Mankai’s JavaScript plugin log.
 
 ```js
 console.log('searching', query)
@@ -512,7 +509,7 @@ const simplified = await t2s('繁體轉簡體')
 
 ### `getConfigs()`
 
-Returns an array of current values for the configuration fields declared in the manifest:
+Returns an array of current values for the configuration fields declared in the manifest. Call `getConfigs()` inside your callback to read current settings on every invocation.
 
 ```ts
 interface ConfigValue {

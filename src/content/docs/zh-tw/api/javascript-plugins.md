@@ -5,7 +5,7 @@ description: Mankai JavaScript 外掛模組的清單、回呼、驗證、資料�
 
 本規範說明為 [Mankai](https://github.com/mankai-app/mankai) 提供線上漫畫內容的外掛模組所使用的 JSON 格式和 JavaScript API。
 
-JavaScript 外掛模組是唯讀內容源。應用程式從網址或貼上的 JSON 載入清單，然後在隱藏的 WebKit 網頁視圖中執行回呼腳本。
+JavaScript 外掛模組是唯讀內容源。Mankai 從網址或貼上的 JSON 載入清單。
 
 建立 JavaScript 來源外掛模組時，可以使用 [mankai-app/plugin](https://github.com/mankai-app/plugin) 範本作為起點。
 
@@ -109,7 +109,7 @@ interface JsPluginManifest {
 | `scripts`               | `Record<string, string>`             | 以以下腳本名稱為鍵的 JavaScript 原始碼，未知的鍵會被忽略。                                                         |
 | `authentication`        | `Authentication`                     | 可選的登入方式。                                                                                                   |
 | `configs`               | `Config[]`                           | 使用者可調整並供腳本讀取的設定值，預設值為 `[]`。                                                                  |
-| `getImageHeaders`       | `Record<string, string>`             | 如果存在，Mankai 使用這些原生請求標頭下載所有圖片網址，而不呼叫 `getImage` 腳本。                                  |
+| `getImageHeaders`       | `Record<string, string>`             | 如果存在，Mankai 會使用這些標頭下載圖片並略過 `getImage`。                                                         |
 | `cooldown`              | `Cooldown`                           | 可選的請求節流和圖片並行限制。                                                                                     |
 | `capabilities`          | `PluginCapability[]`                 | 外掛模組支援的操作。                                                                                               |
 | `localizations`         | `Record<string, PluginLocalization>` | 按語言標籤提供可選的來源中繼資料覆寫值。參閱[來源中繼資料本地化](/zh-tw/api/localizations/#source-localizations)。 |
@@ -118,23 +118,22 @@ interface JsPluginManifest {
 
 ### 腳本格式
 
-每個腳本值都是包含函式和匯出標記的字串。
+每個腳本值都是包含獨立 ECMAScript 模組的字串，模組須將一個函式設為預設匯出。函式可以是同步或非同步函式，Mankai 會等待回傳結果。
 
-<!-- prettier-ignore -->
 ```js
-async function isOnline() {
+export default async function isOnline() {
   const response = await fetch('https://example.com/')
   return response.ok
 }
-
-export{isOnline as default};
 ```
 
-標記必須使用 `export{functionName as default};` 的形式。Mankai 在執行前移除該標記並呼叫指定函式。函式可以是同步或非同步函式，Mankai 會等待回傳結果。除了匯出的函式，腳本還可以包含輔助函式。
+將回呼模組放入清單之前，請先將本機相依項目打包進各自的模組。
 
-:::caution[缺失的回呼]
+模組層級的變數可在同一回呼的多次呼叫之間保留值。需要在不同回呼之間共用或在應用程式重啟後使用的資料，請使用[持久化儲存](#persistent-storage)。
 
-清單剖析器不會拒絕缺少腳本的清單，但呼叫缺失的回呼會在執行階段失敗。外掛模組應提供所宣告能力對應的回呼，也可以使用 `getImageHeaders` 替代 `getImage`。
+:::caution[回呼錯誤]
+
+如果缺少腳本、模組載入失敗或預設匯出無效，Mankai 會在呼叫對應的回呼時回報錯誤。外掛模組應提供所宣告能力對應的回呼。圖片也可使用 `getImageHeaders` 取得。
 
 :::
 
@@ -216,17 +215,14 @@ interface LoginCookie {
 
 回傳適合用作搜尋建議的字串陣列。清單中的鍵使用單數形式 `getSuggestion`。
 
-<!-- prettier-ignore -->
 ```js
-async function getSuggestion(query) {
+export default async function getSuggestion(query) {
   const response = await fetch(
     `https://example.com/suggestions?q=${encodeURIComponent(query)}`,
   )
   if (!response.ok) return []
   return await response.json()
 }
-
-export{getSuggestion as default};
 ```
 
 ### `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)`
@@ -266,9 +262,8 @@ interface MangaUpdate extends Manga {
 }
 ```
 
-<!-- prettier-ignore -->
 ```js
-async function getMangaUpdates(mangas) {
+export default async function getMangaUpdates(mangas) {
   const response = await fetch('https://example.com/manga/updates', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -277,31 +272,26 @@ async function getMangaUpdates(mangas) {
   if (!response.ok) return []
   return await response.json()
 }
-
-export{getMangaUpdates as default};
 ```
 
 例如，外掛模組可以回傳 `{ id: "completed-series", updates: false, status: 2 }`，只更新狀態而不顯示未讀更新。
 
 ### `getDetailedManga(id)`
 
-回傳完整的 `DetailedManga` 物件。Mankai 會先將回傳值序列化為 JSON 再解碼，因此應回傳 JavaScript 物件，而不是 JSON 字串。
+回傳完整的 `DetailedManga` 物件，其屬性值應可用 JSON 表示。
 
 ### `getChapter(manga, chapter)`
 
 按順序回傳 `chapter` 的圖片網址。`manga` 參數是 `getDetailedManga` 回傳的完整物件，`chapter` 是所選章節物件。圖片網址應為絕對網址，因為 Mankai 隨後會逐一將其傳入 `getImage`。
 
-<!-- prettier-ignore -->
 ```js
-async function getChapter(manga, chapter) {
+export default async function getChapter(manga, chapter) {
   const response = await fetch(
     `https://example.com/manga/${encodeURIComponent(manga.id)}/chapter/${encodeURIComponent(chapter.id)}`,
   )
   if (!response.ok) return []
   return await response.json()
 }
-
-export{getChapter as default};
 ```
 
 ### `getImage(url)`
@@ -309,7 +299,7 @@ export{getChapter as default};
 未提供 `getImageHeaders` 時，Mankai 對封面和章節頁面呼叫此腳本。接受以下兩種結果。
 
 1. 包含原始圖片位元組的 Base64 字串，不要包含 `data:image/...;base64,` 前綴。
-2. 指示 Mankai 發起原生請求的物件。
+2. 指定 Mankai 下載圖片所用網址和請求標頭的物件。
 
    ```ts
    interface ImageProxyRequest {
@@ -320,9 +310,8 @@ export{getChapter as default};
 
 例如：
 
-<!-- prettier-ignore -->
 ```js
-async function getImage(url) {
+export default async function getImage(url) {
   return {
     url,
     headers: {
@@ -331,11 +320,9 @@ async function getImage(url) {
     },
   }
 }
-
-export{getImage as default};
 ```
 
-如果清單包含 `getImageHeaders`，系統會自動對每個圖片網址發起等效的原生請求。
+如果清單包含 `getImageHeaders`，Mankai 會使用這些標頭下載所有圖片。
 
 ```json
 {
@@ -475,11 +462,13 @@ historical, sports, mature, mecha
 
 ## 執行階段輔助函式
 
-Mankai 在每個回呼腳本中注入以下輔助函式。
+每個回呼模組都可以使用以下輔助函式。
 
 ### `fetch(url, options)`
 
-執行環境提供使用原生網路的 `fetch` 實作，支援以下請求選項。
+同一外掛模組的 `fetch` 請求與圖片下載共用 Cookie。
+
+請使用絕對 HTTP(S) 網址。支援以下請求選項。
 
 ```ts
 interface FetchOptions {
@@ -497,23 +486,31 @@ interface FetchResponse {
   status: number
   statusText: string
   url: string
-  headers: Headers
+  headers: FetchResponseHeaders
   text(): Promise<string>
   json(): Promise<any>
   blob(): Promise<Blob>
   arrayBuffer(): Promise<ArrayBuffer>
 }
+
+interface FetchResponseHeaders {
+  get(name: string): string | undefined
+  has(name: string): boolean
+  entries(): [string, string][]
+  keys(): string[]
+  values(): string[]
+}
 ```
 
 :::note[fetch 錯誤處理]
 
-非 2xx 回應會正常完成，此時 `ok === false`，請使用 `ok` 或 `status` 處理。網路錯誤和無效網址會使 Promise 進入拒絕狀態。請求內文與回應內文透過原生橋接傳輸，因此當回應是二進位內容時請使用 `arrayBuffer()`。
+非 2xx 回應會正常完成，此時 `ok === false`，請使用 `ok` 或 `status` 處理。網路錯誤和無效網址會使 Promise 進入拒絕狀態。若回應為二進位內容，請使用 `arrayBuffer()`。
 
 :::
 
 ### `console.log(...values)`
 
-`console.log` 的輸出會寫入 Mankai 的 JavaScript 外掛模組日誌，可用於開發期間診斷外掛模組。
+將訊息寫入 Mankai 的 JavaScript 外掛模組日誌。
 
 ```js
 console.log('searching', query)
@@ -534,7 +531,7 @@ const simplified = await t2s('繁體轉簡體')
 
 ### `getConfigs()`
 
-以陣列形式回傳清單所宣告的設定項目的目前值。
+以陣列形式回傳清單所宣告的設定項目的目前值。請在回呼函式中呼叫 `getConfigs()`，以便每次呼叫時讀取最新設定。
 
 ```ts
 interface ConfigValue {

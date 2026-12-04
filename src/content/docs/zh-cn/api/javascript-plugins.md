@@ -5,7 +5,7 @@ description: Mankai JavaScript 插件的清单、回调、认证、数据类型�
 
 本规范说明为 [Mankai](https://github.com/mankai-app/mankai) 提供在线漫画内容的插件所使用的 JSON 格式和 JavaScript API。
 
-JavaScript 插件是只读内容源。应用从网址或粘贴的 JSON 加载清单，然后在隐藏的 WebKit 网页视图中执行回调脚本。
+JavaScript 插件是只读内容源。Mankai 从网址或粘贴的 JSON 加载清单。
 
 创建 JavaScript 来源插件时，可以使用 [mankai-app/plugin](https://github.com/mankai-app/plugin) 模板作为起点。
 
@@ -109,7 +109,7 @@ interface JsPluginManifest {
 | `scripts`               | `Record<string, string>`             | 以以下脚本名称为键的 JavaScript 源代码，未知的键会被忽略。                                                     |
 | `authentication`        | `Authentication`                     | 可选的登录方式。                                                                                               |
 | `configs`               | `Config[]`                           | 向脚本提供的用户可配置值，默认值为 `[]`。                                                                      |
-| `getImageHeaders`       | `Record<string, string>`             | 如果存在，Mankai 使用这些原生请求标头下载所有图片网址，而不调用 `getImage` 脚本。                              |
+| `getImageHeaders`       | `Record<string, string>`             | 如果存在，Mankai 会使用这些标头下载图片并跳过 `getImage`。                                                     |
 | `cooldown`              | `Cooldown`                           | 可选的请求节流和图片并发限制。                                                                                 |
 | `capabilities`          | `PluginCapability[]`                 | 插件支持的操作。                                                                                               |
 | `localizations`         | `Record<string, PluginLocalization>` | 按语言标签提供可选的来源元数据覆盖值。参阅[来源元数据本地化](/zh-cn/api/localizations/#source-localizations)。 |
@@ -118,23 +118,22 @@ interface JsPluginManifest {
 
 ### 脚本格式
 
-每个脚本值都是包含函数和导出标记的字符串。
+每个脚本值都是包含独立 ECMAScript 模块的字符串，模块须将一个函数设为默认导出。函数可以是同步或异步函数，Mankai 会等待返回结果。
 
-<!-- prettier-ignore -->
 ```js
-async function isOnline() {
+export default async function isOnline() {
   const response = await fetch('https://example.com/')
   return response.ok
 }
-
-export{isOnline as default};
 ```
 
-标记必须使用 `export{functionName as default};` 的形式。Mankai 在执行前移除该标记并调用指定函数。函数可以是同步或异步函数，Mankai 会等待返回结果。除了导出的函数，脚本还可以包含辅助函数。
+将回调模块放入清单前，请先将本地依赖打包进各自的模块。
 
-:::caution[缺失的回调]
+模块级变量可在同一回调的多次调用之间保留值。需要在不同回调之间共享或在应用重启后使用的数据，请使用[持久化存储](#persistent-storage)。
 
-清单解析器不会拒绝缺少脚本的清单，但调用缺失的回调会在运行时失败。插件应提供所声明能力对应的回调，也可以使用 `getImageHeaders` 替代 `getImage`。
+:::caution[回调错误]
+
+如果缺少脚本、模块加载失败或默认导出无效，Mankai 会在调用对应的回调时报告错误。插件应提供所声明能力对应的回调。图片也可使用 `getImageHeaders` 获取。
 
 :::
 
@@ -216,17 +215,14 @@ interface LoginCookie {
 
 返回适合用作搜索建议的字符串数组。清单中的键使用单数形式 `getSuggestion`。
 
-<!-- prettier-ignore -->
 ```js
-async function getSuggestion(query) {
+export default async function getSuggestion(query) {
   const response = await fetch(
     `https://example.com/suggestions?q=${encodeURIComponent(query)}`,
   )
   if (!response.ok) return []
   return await response.json()
 }
-
-export{getSuggestion as default};
 ```
 
 ### `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)`
@@ -266,9 +262,8 @@ interface MangaUpdate extends Manga {
 }
 ```
 
-<!-- prettier-ignore -->
 ```js
-async function getMangaUpdates(mangas) {
+export default async function getMangaUpdates(mangas) {
   const response = await fetch('https://example.com/manga/updates', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -277,31 +272,26 @@ async function getMangaUpdates(mangas) {
   if (!response.ok) return []
   return await response.json()
 }
-
-export{getMangaUpdates as default};
 ```
 
 例如，插件可以返回 `{ id: "completed-series", updates: false, status: 2 }`，只刷新状态而不显示未读更新。
 
 ### `getDetailedManga(id)`
 
-返回完整的 `DetailedManga` 对象。Mankai 会先将返回值序列化为 JSON 再解码，因此应返回 JavaScript 对象，而不是 JSON 字符串。
+返回一个完整的 `DetailedManga` 对象，其属性值应可用 JSON 表示。
 
 ### `getChapter(manga, chapter)`
 
 按顺序返回 `chapter` 的图片网址。`manga` 参数是 `getDetailedManga` 返回的完整对象，`chapter` 是所选章节对象。图片网址应为绝对网址，因为 Mankai 随后会逐一将其传入 `getImage`。
 
-<!-- prettier-ignore -->
 ```js
-async function getChapter(manga, chapter) {
+export default async function getChapter(manga, chapter) {
   const response = await fetch(
     `https://example.com/manga/${encodeURIComponent(manga.id)}/chapter/${encodeURIComponent(chapter.id)}`,
   )
   if (!response.ok) return []
   return await response.json()
 }
-
-export{getChapter as default};
 ```
 
 ### `getImage(url)`
@@ -309,7 +299,7 @@ export{getChapter as default};
 未提供 `getImageHeaders` 时，Mankai 对封面和章节页面调用此脚本。接受以下两种结果。
 
 1. 包含原始图片字节的 Base64 字符串，不要包含 `data:image/...;base64,` 前缀。
-2. 指示 Mankai 发起原生请求的对象。
+2. 指定 Mankai 下载图片所用 URL 和请求标头的对象。
 
    ```ts
    interface ImageProxyRequest {
@@ -320,9 +310,8 @@ export{getChapter as default};
 
 例如：
 
-<!-- prettier-ignore -->
 ```js
-async function getImage(url) {
+export default async function getImage(url) {
   return {
     url,
     headers: {
@@ -331,11 +320,9 @@ async function getImage(url) {
     },
   }
 }
-
-export{getImage as default};
 ```
 
-如果清单包含 `getImageHeaders`，系统会自动对每个图片网址发起等效的原生请求。
+如果清单包含 `getImageHeaders`，Mankai 会使用这些标头下载所有图片。
 
 ```json
 {
@@ -475,11 +462,13 @@ historical, sports, mature, mecha
 
 ## 运行时辅助函数
 
-Mankai 在每个回调脚本中注入以下辅助函数。
+每个回调模块都可以使用以下辅助函数。
 
 ### `fetch(url, options)`
 
-运行环境提供使用原生网络的 `fetch` 实现，支持以下请求选项。
+同一插件的 `fetch` 请求与图片下载共用 Cookie。
+
+请使用绝对 HTTP(S) URL。支持以下请求选项。
 
 ```ts
 interface FetchOptions {
@@ -497,23 +486,31 @@ interface FetchResponse {
   status: number
   statusText: string
   url: string
-  headers: Headers
+  headers: FetchResponseHeaders
   text(): Promise<string>
   json(): Promise<any>
   blob(): Promise<Blob>
   arrayBuffer(): Promise<ArrayBuffer>
 }
+
+interface FetchResponseHeaders {
+  get(name: string): string | undefined
+  has(name: string): boolean
+  entries(): [string, string][]
+  keys(): string[]
+  values(): string[]
+}
 ```
 
 :::note[fetch 错误处理]
 
-非 2xx 响应会正常完成，此时 `ok === false`，请使用 `ok` 或 `status` 处理。网络错误和无效网址会使 Promise 进入拒绝状态。请求体与响应体通过原生桥接传输，因此当响应是二进制内容时请使用 `arrayBuffer()`。
+非 2xx 响应会正常完成，此时 `ok === false`，请使用 `ok` 或 `status` 处理。网络错误和无效网址会使 Promise 进入拒绝状态。对于二进制响应，请使用 `arrayBuffer()`。
 
 :::
 
 ### `console.log(...values)`
 
-`console.log` 会重定向至 Mankai 的 JavaScript 插件日志，可用于开发期间诊断插件。
+将消息写入 Mankai 的 JavaScript 插件日志。
 
 ```js
 console.log('searching', query)
@@ -534,7 +531,7 @@ const simplified = await t2s('繁體轉簡體')
 
 ### `getConfigs()`
 
-以数组形式返回清单所声明的配置项的当前值。
+以数组形式返回清单所声明的配置项的当前值。请在回调函数中调用 `getConfigs()`，以便每次调用时读取最新设置。
 
 ```ts
 interface ConfigValue {
