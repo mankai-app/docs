@@ -155,7 +155,7 @@ For non-`2xx` responses, a short plain-text or JSON error body may be returned. 
 
 ## Authentication (optional)
 
-Set `authenticationEnabled` to `true` to make `POST /process` require JWT bearer authentication. Mankai then shows username and password fields and uses the same token flow as its HTTP plugins.
+Set `authenticationEnabled` to `true` to require JWT bearer authentication for `POST /process`. Mankai shows username and password fields and uses the [default password token flow](/api/http-api/#authentication-optional).
 
 ### `POST /auth/login`
 
@@ -172,10 +172,11 @@ Set `authenticationEnabled` to `true` to make `POST /process` require JWT bearer
 
 ```json
 {
-  "accessToken": "short-lived JWT",
   "refreshToken": "long-lived refresh token"
 }
 ```
+
+Mankai immediately exchanges the nonempty `refreshToken` at `POST /auth/refresh` to obtain an access token.
 
 ### `POST /auth/refresh`
 
@@ -197,7 +198,7 @@ Set `authenticationEnabled` to `true` to make `POST /process` require JWT bearer
 
 :::note[Authentication behavior]
 
-For an authenticated processor, Mankai sends `Authorization: Bearer <accessToken>` with `POST /process`. A `401` or `403` response triggers one token refresh and one retry of the original multipart request. The metadata and `/auth/*` endpoints never require a bearer token.
+Return a nonempty `accessToken` and optionally a new `refreshToken` if it rotates. Mankai sends `Authorization: Bearer <accessToken>` with `POST /process`. On `401` or `403`, it refreshes the token and retries the multipart request once. If refresh returns `401` or `403`, Mankai attempts to sign in again with the configured credentials. Serve metadata, login, and refresh without requiring a bearer token.
 
 When `authenticationEnabled` is omitted or `false`, the authentication endpoints are not required and Mankai sends `POST /process` without an `Authorization` header.
 

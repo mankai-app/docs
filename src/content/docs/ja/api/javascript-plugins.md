@@ -1,6 +1,6 @@
 ---
 title: JavaScript プラグイン
-description: JavaScript ソースの JSON マニフェスト、コールバックの仕様、実行環境の補助関数、設定、リクエスト間隔の完全なリファレンスです。
+description: JavaScript ソースの JSON マニフェスト、コールバック、認証、実行環境の補助関数、設定、リクエスト間隔のリファレンスです。
 sidebar:
   order: 2
 ---
@@ -24,6 +24,10 @@ JavaScript ソースプラグインの作成には、[mankai-app/plugin](https:/
 ```ts
 type ScriptName =
   | 'isOnline'
+  | 'loginBasic'
+  | 'loginWeb'
+  | 'isLoggedIn'
+  | 'logout'
   | 'getSuggestion'
   | 'search'
   | 'getList'
@@ -70,7 +74,8 @@ interface JsPluginManifest {
   availableGenres?: Genre[]
   availableCustomGenres?: string[]
   availableCustomSorts?: string[]
-  scripts?: Record<ScriptName, string>
+  scripts?: Partial<Record<ScriptName, string>>
+  authentication?: Authentication
   configs?: Config[]
   getImageHeaders?: Record<string, string>
   cooldown?: Cooldown
@@ -100,6 +105,7 @@ interface JsPluginManifest {
 | `availableCustomGenres` | `string[]`                           | ソースが対応するカスタムジャンルです。既定値は `[]` です。                                                                      |
 | `availableCustomSorts`  | `string[]`                           | ソース独自の並び替え候補です。既定値は `[]` です。                                                                              |
 | `scripts`               | `Record<string, string>`             | 下記のスクリプト名をキーとする JavaScript ソースです。未知のキーは無視されます。                                                |
+| `authentication`        | `Authentication`                     | 任意のログイン方式。                                                                                                            |
 | `configs`               | `Config[]`                           | ユーザーが変更でき、スクリプトから参照できる設定です。既定値は `[]` です。                                                      |
 | `getImageHeaders`       | `Record<string, string>`             | 指定すると、Mankai はすべての画像 URL をこのヘッダー付きのネイティブリクエストで取得し、`getImage` スクリプトを呼び出しません。 |
 | `cooldown`              | `Cooldown`                           | 任意のリクエスト間隔と画像の同時取得数の制限です。                                                                              |
@@ -127,6 +133,44 @@ export{isOnline as default};
 マニフェストはスクリプトが不足していても読み込まれますが、存在しないコールバックを呼び出すと実行時に失敗します。プラグインが宣言する各機能に対応するコールバックを用意してください。`getImage` の代わりに `getImageHeaders` を使うこともできます。
 
 :::
+
+<span id="authentication"></span>
+
+## 認証
+
+マニフェストの `authentication` を設定すると、Mankai にログイン操作が表示されます。ログインが不要なソースでは省略します。
+
+```ts
+type Authentication =
+  { method: 'basic'; useEmail?: boolean } | { method: 'web'; url: string }
+```
+
+`basic` はユーザー名とパスワードの入力欄を表示します。`useEmail: true` を指定すると、最初の欄が**メールアドレス**になります。`web` ではログインページの絶対 HTTP(S) URL を指定します。
+
+選択した方式のログインスクリプトと、セッションを扱う 2 つのスクリプトを用意します。各スクリプトには、他のコールバックと同じエクスポート形式を使ってください。
+
+| スクリプト                         | 仕様                                                                                                                                                              |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `loginBasic(identifier, password)` | 2 つの文字列を受け取ります。ソースにログインリクエストを送り、セッションを保存して、成功時は `true`、認証情報が拒否された場合は `false` を返します。              |
+| `loginWeb(cookies)`                | アプリ内ブラウザからクッキーの配列を受け取ります。有効なセッションを確認して保存したら `true` を返してブラウザを閉じます。ログインを待つ間は `false` を返します。 |
+| `isLoggedIn()`                     | 有効なセッションがあるかを真偽値で返します。Mankai はこの値を認証状態の表示に使います。                                                                           |
+| `logout()`                         | ソースのセッションを消去します。Mankai は実行後に `isLoggedIn()` が `false` を返すことを確認します。                                                              |
+
+Mankai はブラウザのクッキーが変わるたびに確認します。最初の配列は空の場合もあります。ログイン URL またはマニフェストの元の `homePage` とドメインが一致する、期限内のクッキーが配列に含まれます。Secure 属性付きのクッキーは HTTPS の場合に渡されます。
+
+```ts
+interface LoginCookie {
+  name: string
+  value: string
+  domain: string
+  path: string
+  secure: boolean
+  httpOnly: boolean
+  expires?: number // Unix timestamp in seconds
+}
+```
+
+セッションの保存、有効期限、リクエストヘッダーはプラグインが管理します。[永続ストレージ](#persistent-storage) を使うとコールバック間でセッションを共有できます。`fetch` の呼び出しや認証が必要な画像を取得する `getImage` コールバックには、必要な認証情報を付けてください。セッションごとに画像のヘッダーが変わる場合は `getImageHeaders` を省略し、Mankai が `getImage` を呼び出せるようにします。
 
 ## コールバックスクリプト
 
@@ -490,6 +534,8 @@ function configValue(key) {
 
 const username = configValue('username')
 ```
+
+<span id="persistent-storage"></span>
 
 ### 永続ストレージ
 

@@ -1,6 +1,6 @@
 ---
 title: JavaScript 插件
-description: Mankai JavaScript 插件的清单、回调、数据类型与运行时 API 完整参考。
+description: Mankai JavaScript 插件的清单、回调、认证、数据类型与运行时 API 参考。
 ---
 
 本规范说明为 [Mankai](https://github.com/mankai-app/mankai) 提供在线漫画内容的插件所使用的 JSON 格式和 JavaScript API。
@@ -24,6 +24,10 @@ JavaScript 插件是只读内容源。应用从网址或粘贴的 JSON 加载清
 ```ts
 type ScriptName =
   | 'isOnline'
+  | 'loginBasic'
+  | 'loginWeb'
+  | 'isLoggedIn'
+  | 'logout'
   | 'getSuggestion'
   | 'search'
   | 'getList'
@@ -70,7 +74,8 @@ interface JsPluginManifest {
   availableGenres?: Genre[]
   availableCustomGenres?: string[]
   availableCustomSorts?: string[]
-  scripts?: Record<ScriptName, string>
+  scripts?: Partial<Record<ScriptName, string>>
+  authentication?: Authentication
   configs?: Config[]
   getImageHeaders?: Record<string, string>
   cooldown?: Cooldown
@@ -102,6 +107,7 @@ interface JsPluginManifest {
 | `availableCustomGenres` | `string[]`                           | 内容源支持的自定义漫画类型，默认值为 `[]`。                                                                    |
 | `availableCustomSorts`  | `string[]`                           | 内容源提供的自定义排序选项，默认值为 `[]`。                                                                    |
 | `scripts`               | `Record<string, string>`             | 以以下脚本名称为键的 JavaScript 源代码，未知的键会被忽略。                                                     |
+| `authentication`        | `Authentication`                     | 可选的登录方式。                                                                                               |
 | `configs`               | `Config[]`                           | 向脚本提供的用户可配置值，默认值为 `[]`。                                                                      |
 | `getImageHeaders`       | `Record<string, string>`             | 如果存在，Mankai 使用这些原生请求标头下载所有图片网址，而不调用 `getImage` 脚本。                              |
 | `cooldown`              | `Cooldown`                           | 可选的请求节流和图片并发限制。                                                                                 |
@@ -131,6 +137,44 @@ export{isOnline as default};
 清单解析器不会拒绝缺少脚本的清单，但调用缺失的回调会在运行时失败。插件应提供所声明能力对应的回调，也可以使用 `getImageHeaders` 替代 `getImage`。
 
 :::
+
+<span id="authentication"></span>
+
+## 认证
+
+在清单中设置 `authentication` 后，Mankai 会显示登录操作。无需登录的来源可省略此字段。
+
+```ts
+type Authentication =
+  { method: 'basic'; useEmail?: boolean } | { method: 'web'; url: string }
+```
+
+选择 `basic` 时，Mankai 会显示用户名和密码输入框。设置 `useEmail: true` 可将第一个字段标为**电子邮箱**。选择 `web` 时，请提供登录页面的绝对 HTTP(S) URL。
+
+请提供所选方式的登录脚本和两个会话脚本。每个脚本都使用与其他回调相同的导出格式。
+
+| 脚本                               | 约定                                                                                                          |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `loginBasic(identifier, password)` | 接收两个字符串。向来源发送登录请求并保存会话状态，成功时返回 `true`，凭据被拒绝时返回 `false`。               |
+| `loginWeb(cookies)`                | 接收应用内浏览器的 Cookie 数组。识别并保存有效会话后返回 `true`，浏览器随即关闭。仍需等待登录时返回 `false`。 |
+| `isLoggedIn()`                     | 返回布尔值，表示来源是否有有效会话。Mankai 用它来显示认证状态。                                               |
+| `logout()`                         | 清除来源会话。Mankai 随后检查 `isLoggedIn()` 是否返回 `false`。                                               |
+
+Mankai 会在浏览器的 Cookie 发生变化时检查。数组最初可能为空，其中只包含域名与登录 URL 或清单中的原始 `homePage` 匹配且未过期的 Cookie。带 Secure 属性的 Cookie 仅在匹配 HTTPS URL 时传入。
+
+```ts
+interface LoginCookie {
+  name: string
+  value: string
+  domain: string
+  path: string
+  secure: boolean
+  httpOnly: boolean
+  expires?: number // Unix timestamp in seconds
+}
+```
+
+插件负责管理会话存储、有效期和请求标头。使用[持久化存储](#persistent-storage)在回调之间共享会话状态。调用 `fetch` 或使用 `getImage` 回调读取受保护图片时，请提供所需凭据。如果图片请求标头取决于用户会话，请省略 `getImageHeaders`，以便 Mankai 调用 `getImage`。
 
 <span id="callback-scripts"></span>
 

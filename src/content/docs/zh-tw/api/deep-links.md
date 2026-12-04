@@ -27,19 +27,23 @@ mankai://add-plugins?<type>=<base62-url>&<type>=<base62-url>
 
 每個查詢參數的名稱表示來源類型，值是完整來源 URL 的 Base62 編碼。一個連結可包含多個參數，也可以重複同一類型。
 
-| 參數       | 來源            | 要編碼的 URL                                                 | 可選的 URL 查詢設定                        |
-| ---------- | --------------- | ------------------------------------------------------------ | ------------------------------------------ |
-| `js`       | JavaScript      | [JSON 清單](/zh-tw/api/javascript-plugins/)的 URL            | 清單中宣告的設定鍵                         |
-| `http`     | Mankai 相容     | 傳回伺服器中繼資料的[相容 API](/zh-tw/api/http-api/)基礎 URL | `username`、`password`                     |
-| `komga`    | Komga 伺服器    | 伺服器基礎 URL                                               | `name`、`username`、`password`、`apiKey`   |
-| `kavita`   | Kavita 伺服器   | 伺服器基礎 URL                                               | `name`、`username`、`password`、`apiKey`   |
-| `suwayomi` | Suwayomi 伺服器 | 伺服器基礎 URL                                               | `name`、`username`、`password`、`authMode` |
+| 參數       | 來源            | 要編碼的 URL                                                 | 可選的 URL 查詢設定                                  |
+| ---------- | --------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
+| `js`       | JavaScript      | [JSON 清單](/zh-tw/api/javascript-plugins/)的 URL            | 清單中宣告的設定鍵                                   |
+| `http`     | Mankai 相容     | 傳回伺服器中繼資料的[相容 API](/zh-tw/api/http-api/)基礎 URL | `username` 或 `email`，以及 `password`（密碼登入）   |
+| `komga`    | Komga 伺服器    | 伺服器基礎 URL                                               | `name`、`username`、`password`、`apiKey`、`authMode` |
+| `kavita`   | Kavita 伺服器   | 伺服器基礎 URL                                               | `name`、`username`、`password`、`apiKey`、`authMode` |
+| `suwayomi` | Suwayomi 伺服器 | 伺服器基礎 URL                                               | `name`、`username`、`password`、`authMode`           |
 
 使用絕對 HTTP 或 HTTPS URL。檔案系統來源及 SMB、FTP、SFTP、FTPS、NFS、WebDAV、OPDS 等檔案共用無法透過此連結安裝。
 
 ### 來源設定
 
 先將可選設定加入來源 URL，再進行編碼。`apiKey`、`authMode` 等設定鍵區分大小寫。對於伺服器來源，Mankai 會擷取設定，並從伺服器端點移除查詢字串、URL 中的憑證和片段。對於 JavaScript 來源，Mankai 會透過完整的清單 URL 取得內容，並套用與清單設定鍵相符的查詢參數。
+
+對於使用[密碼登入](/zh-tw/api/http-api/#authentication-optional)的 Mankai 相容來源，預設使用 `username`。若伺服器中繼資料設有 `useEmail: true`，請使用 `email`。使用網頁登入的來源和啟用驗證的 JavaScript 外掛模組可在安裝後登入。開啟**設定 → 來源**，選取該來源，再使用**憑證**。
+
+Komga 和 Kavita 的 `authMode` 支援 `password` 和 `api_key`。省略時，若 URL 提供非空的 `apiKey`，Mankai 會選用 `api_key`，否則選用 `password`。
 
 :::note[Suwayomi 驗證]
 

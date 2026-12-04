@@ -1,6 +1,6 @@
 ---
 title: JavaScript plugins
-description: The complete JSON manifest, callback contracts, runtime helpers, configuration, and cooldown reference for JavaScript sources.
+description: The JSON manifest, callback contracts, authentication, runtime helpers, configuration, and cooldown reference for JavaScript sources.
 sidebar:
   order: 2
 ---
@@ -24,6 +24,10 @@ The manifest is a JSON object. The decoder requires only the `id` field. You mus
 ```ts
 type ScriptName =
   | 'isOnline'
+  | 'loginBasic'
+  | 'loginWeb'
+  | 'isLoggedIn'
+  | 'logout'
   | 'getSuggestion'
   | 'search'
   | 'getList'
@@ -70,7 +74,8 @@ interface JsPluginManifest {
   availableGenres?: Genre[]
   availableCustomGenres?: string[]
   availableCustomSorts?: string[]
-  scripts?: Record<ScriptName, string>
+  scripts?: Partial<Record<ScriptName, string>>
+  authentication?: Authentication
   configs?: Config[]
   getImageHeaders?: Record<string, string>
   cooldown?: Cooldown
@@ -100,6 +105,7 @@ interface JsPluginManifest {
 | `availableCustomGenres` | `string[]`                           | Custom genres supported by the source. Defaults to `[]`.                                                                           |
 | `availableCustomSorts`  | `string[]`                           | Source-defined sort options. Defaults to `[]`.                                                                                     |
 | `scripts`               | `Record<string, string>`             | JavaScript source keyed by the script names below. Unknown keys are ignored.                                                       |
+| `authentication`        | `Authentication`                     | Optional sign-in method. See [Authentication](#authentication).                                                                    |
 | `configs`               | `Config[]`                           | User-configurable values exposed to the scripts. Defaults to `[]`.                                                                 |
 | `getImageHeaders`       | `Record<string, string>`             | If present, Mankai downloads every image URL with these native request headers and does not call the `getImage` script.            |
 | `cooldown`              | `Cooldown`                           | Optional request throttling and image concurrency limits.                                                                          |
@@ -127,6 +133,42 @@ The marker must use the form `export{functionName as default};`. Mankai removes 
 The manifest parser does not reject a missing script, but invoking a missing callback fails at runtime. Provide the callbacks for every capability your plugin advertises. You can use `getImageHeaders` instead of `getImage`.
 
 :::
+
+## Authentication
+
+Set `authentication` in the manifest to show sign-in controls in Mankai. Omit it for sources without sign-in.
+
+```ts
+type Authentication =
+  { method: 'basic'; useEmail?: boolean } | { method: 'web'; url: string }
+```
+
+For `basic`, Mankai shows a username and password form. Set `useEmail: true` to label the first field **Email**. For `web`, provide an absolute HTTP(S) URL for the sign-in page.
+
+Provide the login script for the selected method and both session scripts. Each script uses the same [export format](#script-format) as the other callbacks.
+
+| Script                             | Contract                                                                                                                                                                           |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `loginBasic(identifier, password)` | Called with two strings. Perform the source's sign-in request, save the session state, and return `true` on success or `false` if the credentials are rejected.                    |
+| `loginWeb(cookies)`                | Receives an array of cookies from the in-app browser. Return `true` after identifying and saving a valid session to close the browser. Return `false` to keep waiting for sign-in. |
+| `isLoggedIn()`                     | Return a boolean indicating whether the source has an active session. Mankai uses it to show the authentication status.                                                            |
+| `logout()`                         | Clear the source session. Mankai checks that `isLoggedIn()` returns `false` afterward.                                                                                             |
+
+Mankai checks the browser cookies as they change. The array may initially be empty. It includes unexpired cookies whose domains match the sign-in URL or the manifest's base `homePage`, subject to HTTPS for secure cookies.
+
+```ts
+interface LoginCookie {
+  name: string
+  value: string
+  domain: string
+  path: string
+  secure: boolean
+  httpOnly: boolean
+  expires?: number // Unix timestamp in seconds
+}
+```
+
+The plugin manages session storage, expiry, and request headers. Use [persistent storage](#persistent-storage) to share session state across callbacks. Supply any required credentials in your `fetch` calls and in the [`getImage` callback](#getimageurl) for protected images. Omit static `getImageHeaders` if image headers depend on the user's session so Mankai calls `getImage`.
 
 ## Callback scripts
 

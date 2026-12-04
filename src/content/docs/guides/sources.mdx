@@ -27,15 +27,15 @@ The picker groups **File System** under **Local Sources**, **JavaScript** and **
 1. Open **Settings → Sources** and tap the **+** button.
 2. In **Add Source**, choose the type your provider specifies from the relevant section to open its configuration screen.
 3. Enter the details for your source type using the table below.
-4. Tap **Add**. Return to **Library** to explore the lists and search features the source supports.
+4. Tap **Add** and sign in if prompted. Open **Library** to explore the lists and search features the source supports.
 
 | Source                | Configuration                                                                                                                                                                                     |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **File System**       | Tap **Select Folder** and choose the structured library folder supplied by your provider. Enable **Read-Only** to prevent editing.                                                                |
 | **JavaScript**        | Enter the supplied URL, or enable **Use JSON** and paste the supplied JSON definition.                                                                                                            |
-| **Mankai Compatible** | Enter the server API URL and any required username and password.                                                                                                                                  |
-| **Komga Server**      | Enter your server URL and use an API key or your Komga username and password.                                                                                                                     |
-| **Kavita Server**     | Enter your server URL and use your Kavita username and password, or enter a Kavita Auth Key from **User Settings → 3rd Party Clients** in **API Key**.                                            |
+| **Mankai Compatible** | Enter the server API URL.                                                                                                                                                                         |
+| **Komga Server**      | Enter the server URL and choose **Username and Password** or **API Key** under **Authentication Mode**.                                                                                           |
+| **Kavita Server**     | Enter the server URL and choose **Username and Password** or **API Key** under **Authentication Mode**. For **API Key**, use a Kavita Auth Key from **User Settings → 3rd Party Clients**.        |
 | **Suwayomi Server**   | Enter your server URL. Set **Authentication Mode** to match the server: **None**, **Basic Auth**, **Simple Login**, or **UI Login**. Enter your username and password unless you select **None**. |
 
 Available search, update, chapter, and download actions depend on the source and library.
@@ -60,6 +60,12 @@ Available search, update, chapter, and download actions depend on the source and
 Open your provider's **Add to Mankai** link, or tap **Scan QR Code** in **Settings** to scan a code, choose a QR image, or paste a link. Review the sources and tap **Add**.
 
 Providers can create links using the [deep link reference](/api/deep-links/#add-sources).
+
+### Sign in to a source
+
+When you add a JavaScript or Mankai Compatible source manually, Mankai opens its sign-in screen if the source requires an account. Enter the username or email and password provided for that source, or complete web sign-in in the in-app browser. If sign-in fails, choose **Retry**, **Add Anyway** to keep the source, or **Cancel** to remove it.
+
+For a source installed from a link or QR code, or to sign in again, open **Settings → Sources**, select the source, and use **Credentials**. This section shows the authentication status and lets you log in or out.
 
 ## File-based sources
 

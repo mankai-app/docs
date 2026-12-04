@@ -161,7 +161,7 @@ interface ProcessContext {
 
 ## 认证（可选）
 
-将 `authenticationEnabled` 设为 `true`，即可让 `POST /process` 要求 JWT Bearer 认证。Mankai 随后显示用户名和密码字段，并使用与 HTTP 插件相同的令牌流程。
+将 `authenticationEnabled` 设为 `true`，即可让 `POST /process` 要求 JWT Bearer 认证。Mankai 会显示用户名和密码字段，并使用[默认密码登录的令牌流程](/zh-cn/api/http-api/#authentication-optional)。
 
 ### `POST /auth/login`
 
@@ -178,10 +178,11 @@ interface ProcessContext {
 
 ```json
 {
-  "accessToken": "short-lived JWT",
   "refreshToken": "long-lived refresh token"
 }
 ```
+
+Mankai 会立即将非空的 `refreshToken` 发送到 `POST /auth/refresh`，以获取访问令牌。
 
 ### `POST /auth/refresh`
 
@@ -203,7 +204,7 @@ interface ProcessContext {
 
 :::note[认证行为]
 
-对于启用认证的处理器，Mankai 在 `POST /process` 中发送 `Authorization: Bearer <accessToken>`。`401` 或 `403` 响应会触发一次令牌刷新，并将原始多部分请求重试一次。元数据端点和 `/auth/*` 端点始终无需 Bearer 令牌。
+返回非空的 `accessToken`。如果轮换刷新令牌，可以同时返回新的 `refreshToken`。Mankai 在 `POST /process` 中发送 `Authorization: Bearer <accessToken>`。遇到 `401` 或 `403` 时，Mankai 会刷新令牌并重试一次多部分请求。如果刷新端点返回 `401` 或 `403`，Mankai 会尝试用已配置的凭据重新登录。元数据、登录和刷新端点应接受不带 Bearer 令牌的请求。
 
 省略 `authenticationEnabled` 或将其设为 `false` 时，无需实现认证端点，Mankai 发送 `POST /process` 时也不会附带 `Authorization` 标头。
 

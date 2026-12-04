@@ -27,19 +27,23 @@ mankai://add-plugins?<type>=<base62-url>&<type>=<base62-url>
 
 每个查询参数的名称表示来源类型，值是完整来源 URL 的 Base62 编码。一个链接可包含多个参数，也可以重复同一类型。
 
-| 参数       | 来源            | 要编码的 URL                                               | 可选的 URL 查询设置                        |
-| ---------- | --------------- | ---------------------------------------------------------- | ------------------------------------------ |
-| `js`       | JavaScript      | [JSON 清单](/zh-cn/api/javascript-plugins/)的 URL          | 清单中声明的配置键                         |
-| `http`     | Mankai 兼容     | 返回服务器元数据的[兼容 API](/zh-cn/api/http-api/)基础 URL | `username`、`password`                     |
-| `komga`    | Komga 服务器    | 服务器基础 URL                                             | `name`、`username`、`password`、`apiKey`   |
-| `kavita`   | Kavita 服务器   | 服务器基础 URL                                             | `name`、`username`、`password`、`apiKey`   |
-| `suwayomi` | Suwayomi 服务器 | 服务器基础 URL                                             | `name`、`username`、`password`、`authMode` |
+| 参数       | 来源            | 要编码的 URL                                               | 可选的 URL 查询设置                                  |
+| ---------- | --------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
+| `js`       | JavaScript      | [JSON 清单](/zh-cn/api/javascript-plugins/)的 URL          | 清单中声明的配置键                                   |
+| `http`     | Mankai 兼容     | 返回服务器元数据的[兼容 API](/zh-cn/api/http-api/)基础 URL | `username` 或 `email`，以及 `password`（密码登录）   |
+| `komga`    | Komga 服务器    | 服务器基础 URL                                             | `name`、`username`、`password`、`apiKey`、`authMode` |
+| `kavita`   | Kavita 服务器   | 服务器基础 URL                                             | `name`、`username`、`password`、`apiKey`、`authMode` |
+| `suwayomi` | Suwayomi 服务器 | 服务器基础 URL                                             | `name`、`username`、`password`、`authMode`           |
 
 使用绝对 HTTP 或 HTTPS URL。文件系统来源及 SMB、FTP、SFTP、FTPS、NFS、WebDAV、OPDS 等文件共享无法通过此链接安装。
 
 ### 来源配置
 
 先将可选配置加入来源 URL，再进行编码。`apiKey`、`authMode` 等配置键区分大小写。对于服务器来源，Mankai 会提取配置，并从服务器端点移除查询字符串、URL 中的凭据和片段。对于 JavaScript 来源，Mankai 会通过完整的清单 URL 获取内容，并应用与清单配置键匹配的查询参数。
+
+对于使用[密码登录](/zh-cn/api/http-api/#authentication-optional)的 Mankai 兼容来源，默认使用 `username`。如果服务器元数据设置了 `useEmail: true`，请使用 `email`。使用网页登录的来源和启用认证的 JavaScript 插件可在安装后登录。打开**设置 → 来源**，选择该来源，然后使用**凭据**。
+
+Komga 和 Kavita 的 `authMode` 支持 `password` 和 `api_key`。省略时，如果 URL 提供了非空的 `apiKey`，Mankai 会选择 `api_key`，否则选择 `password`。
 
 :::note[Suwayomi 认证]
 

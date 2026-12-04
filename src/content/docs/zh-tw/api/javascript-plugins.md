@@ -1,6 +1,6 @@
 ---
 title: JavaScript 外掛模組
-description: Mankai JavaScript 外掛模組的清單、回呼、資料類型與執行階段 API 完整參考。
+description: Mankai JavaScript 外掛模組的清單、回呼、驗證、資料類型與執行階段 API 參考。
 ---
 
 本規範說明為 [Mankai](https://github.com/mankai-app/mankai) 提供線上漫畫內容的外掛模組所使用的 JSON 格式和 JavaScript API。
@@ -24,6 +24,10 @@ JavaScript 外掛模組是唯讀內容源。應用程式從網址或貼上的 JS
 ```ts
 type ScriptName =
   | 'isOnline'
+  | 'loginBasic'
+  | 'loginWeb'
+  | 'isLoggedIn'
+  | 'logout'
   | 'getSuggestion'
   | 'search'
   | 'getList'
@@ -70,7 +74,8 @@ interface JsPluginManifest {
   availableGenres?: Genre[]
   availableCustomGenres?: string[]
   availableCustomSorts?: string[]
-  scripts?: Record<ScriptName, string>
+  scripts?: Partial<Record<ScriptName, string>>
+  authentication?: Authentication
   configs?: Config[]
   getImageHeaders?: Record<string, string>
   cooldown?: Cooldown
@@ -102,6 +107,7 @@ interface JsPluginManifest {
 | `availableCustomGenres` | `string[]`                           | 內容源支援的自訂漫畫類型，預設值為 `[]`。                                                                          |
 | `availableCustomSorts`  | `string[]`                           | 內容源提供的自訂排序選項，預設值為 `[]`。                                                                          |
 | `scripts`               | `Record<string, string>`             | 以以下腳本名稱為鍵的 JavaScript 原始碼，未知的鍵會被忽略。                                                         |
+| `authentication`        | `Authentication`                     | 可選的登入方式。                                                                                                   |
 | `configs`               | `Config[]`                           | 使用者可調整並供腳本讀取的設定值，預設值為 `[]`。                                                                  |
 | `getImageHeaders`       | `Record<string, string>`             | 如果存在，Mankai 使用這些原生請求標頭下載所有圖片網址，而不呼叫 `getImage` 腳本。                                  |
 | `cooldown`              | `Cooldown`                           | 可選的請求節流和圖片並行限制。                                                                                     |
@@ -131,6 +137,44 @@ export{isOnline as default};
 清單剖析器不會拒絕缺少腳本的清單，但呼叫缺失的回呼會在執行階段失敗。外掛模組應提供所宣告能力對應的回呼，也可以使用 `getImageHeaders` 替代 `getImage`。
 
 :::
+
+<span id="authentication"></span>
+
+## 驗證
+
+在清單中設定 `authentication` 後，Mankai 會顯示登入操作。無須登入的來源可省略此欄位。
+
+```ts
+type Authentication =
+  { method: 'basic'; useEmail?: boolean } | { method: 'web'; url: string }
+```
+
+選擇 `basic` 時，Mankai 會顯示使用者名稱和密碼輸入欄位。設定 `useEmail: true` 可以將第一個欄位標為**電郵地址**。選擇 `web` 時，請提供登入頁面的絕對 HTTP(S) URL。
+
+請提供所選方式的登入腳本和兩個工作階段腳本。每個腳本都使用與其他回呼相同的匯出格式。
+
+| 腳本                               | 規格                                                                                                                    |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `loginBasic(identifier, password)` | 接收兩個字串。向來源傳送登入請求並儲存工作階段狀態，成功時傳回 `true`，憑證遭拒時傳回 `false`。                         |
+| `loginWeb(cookies)`                | 接收應用程式內瀏覽器的 Cookie 陣列。辨識並儲存有效的工作階段後傳回 `true`，瀏覽器隨即關閉。仍需等待登入時傳回 `false`。 |
+| `isLoggedIn()`                     | 傳回布林值，表示來源是否有有效的工作階段。Mankai 用此值顯示驗證狀態。                                                   |
+| `logout()`                         | 清除來源的工作階段。Mankai 隨後檢查 `isLoggedIn()` 是否傳回 `false`。                                                   |
+
+Mankai 會在瀏覽器的 Cookie 變更時檢查。陣列起初可能是空的，其中只包含網域與登入 URL 或清單中的原始 `homePage` 相符且未過期的 Cookie。帶有 Secure 屬性的 Cookie 僅在符合 HTTPS URL 時傳入。
+
+```ts
+interface LoginCookie {
+  name: string
+  value: string
+  domain: string
+  path: string
+  secure: boolean
+  httpOnly: boolean
+  expires?: number // Unix timestamp in seconds
+}
+```
+
+外掛模組負責管理工作階段儲存、有效期和請求標頭。使用[持久化儲存](#persistent-storage)在不同回呼間共用工作階段狀態。呼叫 `fetch` 或使用 `getImage` 回呼讀取受保護的圖片時，請提供所需憑證。若圖片請求標頭取決於使用者的工作階段，請省略 `getImageHeaders`，讓 Mankai 呼叫 `getImage`。
 
 <span id="callback-scripts"></span>
 

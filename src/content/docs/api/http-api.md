@@ -17,14 +17,14 @@ To support the in-app editor, also implement the [Editor API](/api/editor-api/).
 
 ### `GET /`
 
-Retrieve information about the server.
+Retrieve information about the server. This endpoint must be accessible before sign-in so Mankai can discover the authentication method.
 
 **Response — `200 OK`**
 
 ```ts
 interface ServerInfoResponse {
   id: string
-  authenticationEnabled: boolean
+  authentication?: Authentication
   editorEnabled?: boolean // default: false
   name?: string
   version?: string
@@ -86,43 +86,44 @@ Plugins with either `batchMangas` or `mangaUpdates` can participate in library u
 
 ## Authentication (optional)
 
-If you want to enable authentication on your server, you must implement the following two endpoints.
+Set `authentication` in `GET /` to advertise how users sign in. Omit the field for a public source.
 
-:::note[Authorization headers]
+```ts
+type Authentication =
+  | { method: 'basic'; url?: string; useEmail?: boolean }
+  | { method: 'web'; url: string; cookieKey?: string }
+```
 
-When the client calls any endpoint other than `/auth/*` and `/`, it will include the `accessToken` in the `Authorization` header.
+Login URLs can be absolute HTTP(S) URLs or relative to the API base URL, which Mankai treats as a directory. For a base URL of `https://example.com/api/`, `auth/login` resolves to `https://example.com/api/auth/login` and `/login` resolves to `https://example.com/login`.
 
-:::
+### Password sign-in (`basic`)
 
-### `POST /auth/login`
+Mankai exchanges a username and password for bearer tokens. Set `useEmail: true` to show an email field and send `email` in the login request.
 
-Exchange a username and password for an access token and refresh token.
+#### `POST /auth/login`
+
+Mankai posts to `auth/login` under the API base URL by default. Set `authentication.url` to use a different login endpoint. Accept an `application/json` body with `password` and either `username` (the default) or `email` (when `useEmail` is `true`).
 
 **Request body**
 
 ```ts
-interface LoginRequest {
-  username: string
-  password: string
-}
+type LoginRequest =
+  { username: string; password: string } | { email: string; password: string }
 ```
 
 **Response — `200 OK`**
 
 ```ts
 interface LoginResponse {
-  message: string
-  user: {
-    // User Details (Optional)
-  }
-  accessToken: string
   refreshToken: string
 }
 ```
 
-### `POST /auth/refresh`
+Mankai uses the nonempty `refreshToken` to call `POST /auth/refresh` immediately after login. Any `accessToken` returned by the login endpoint is optional.
 
-Exchange a valid refresh token for a new access token.
+#### `POST /auth/refresh`
+
+Exchange a valid refresh token for a new access token. Mankai always sends this JSON request to `auth/refresh` under the API base URL.
 
 **Request body**
 
@@ -136,10 +137,34 @@ interface RefreshRequest {
 
 ```ts
 interface RefreshResponse {
-  message: string
   accessToken: string
+  refreshToken?: string
 }
 ```
+
+Return a nonempty `accessToken`. To rotate the refresh token, return a new nonempty `refreshToken`. Otherwise Mankai keeps the previous one.
+
+Mankai sends `Authorization: Bearer <accessToken>` with authenticated API requests. On `401` or `403`, it refreshes the access token and retries the original request once. If the refresh endpoint rejects the refresh token with `401` or `403`, Mankai attempts to sign in again with the saved credentials. The login and refresh endpoints must accept requests without a bearer token.
+
+### Web sign-in (`web`)
+
+Set `url` to the sign-in page Mankai should open in its in-app browser. After sign-in, the site must set a session cookie named `mankai-session` by default. Set `cookieKey` when the site uses a different name.
+
+```json
+{
+  "authentication": {
+    "method": "web",
+    "url": "/login",
+    "cookieKey": "reader-session"
+  }
+}
+```
+
+The cookie must have a nonempty value and be valid for the API base URL. Set its domain and path to cover the API and use HTTPS for a `Secure` cookie. For example, a same-host login page can set `Path=/` for an API under `/api/`.
+
+Mankai closes the sign-in page when it finds a matching cookie and sends that cookie with API requests. Return `401` when the session is invalid or expired so Mankai can prompt the user to sign in again.
+
+For either method, use API-relative URLs or URLs under the API base for images that require the source session. Mankai fetches external image URLs separately.
 
 ## Manga
 

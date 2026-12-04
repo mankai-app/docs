@@ -27,19 +27,23 @@ mankai://add-plugins?<type>=<base62-url>&<type>=<base62-url>
 
 各クエリパラメーターの名前はソースの種類、値は完全なソース URL を Base62 で符号化した文字列です。同じ種類を繰り返すなど、複数のパラメーターを指定できます。
 
-| パラメーター | ソース           | 符号化する URL                                              | URL の任意のクエリ設定                     |
-| ------------ | ---------------- | ----------------------------------------------------------- | ------------------------------------------ |
-| `js`         | JavaScript       | [JSON マニフェスト](/ja/api/javascript-plugins/)の URL      | マニフェストで宣言した設定キー             |
-| `http`       | Mankai 互換      | サーバー情報を返す[互換 API](/ja/api/http-api/)のベース URL | `username`、`password`                     |
-| `komga`      | Komgaサーバー    | サーバーのベース URL                                        | `name`、`username`、`password`、`apiKey`   |
-| `kavita`     | Kavitaサーバー   | サーバーのベース URL                                        | `name`、`username`、`password`、`apiKey`   |
-| `suwayomi`   | Suwayomiサーバー | サーバーのベース URL                                        | `name`、`username`、`password`、`authMode` |
+| パラメーター | ソース           | 符号化する URL                                              | URL の任意のクエリ設定                                                  |
+| ------------ | ---------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `js`         | JavaScript       | [JSON マニフェスト](/ja/api/javascript-plugins/)の URL      | マニフェストで宣言した設定キー                                          |
+| `http`       | Mankai 互換      | サーバー情報を返す[互換 API](/ja/api/http-api/)のベース URL | `username` または `email` と `password`（パスワードでログインする場合） |
+| `komga`      | Komgaサーバー    | サーバーのベース URL                                        | `name`、`username`、`password`、`apiKey`、`authMode`                    |
+| `kavita`     | Kavitaサーバー   | サーバーのベース URL                                        | `name`、`username`、`password`、`apiKey`、`authMode`                    |
+| `suwayomi`   | Suwayomiサーバー | サーバーのベース URL                                        | `name`、`username`、`password`、`authMode`                              |
 
 HTTP または HTTPS の絶対 URL を使います。ファイルシステムのソースや、SMB、FTP、SFTP、FTPS、NFS、WebDAV、OPDS などのファイル共有は、このリンクでは追加できません。
 
 ### ソースの設定
 
 任意の設定は、符号化する前にソース URL に追加します。`apiKey` や `authMode` などのキーは大文字と小文字を区別します。サーバー型ソースでは、Mankai が設定を取り出し、クエリ、URL 内の認証情報、フラグメントを接続先から除きます。JavaScript ソースでは、完全なマニフェスト URL から取得し、宣言済みの設定キーに一致するクエリを反映します。
+
+[パスワードでログインする Mankai 互換ソース](/ja/api/http-api/#authentication-optional)では、通常は `username`、サーバーのメタデータに `useEmail: true` がある場合は `email` を使います。Web ログインと JavaScript プラグインの認証は、追加後に**設定 → ソース**でソースを選び、**認証情報**から行います。
+
+Komga と Kavita の `authMode` には `password` または `api_key` を指定できます。省略時は、URL に空でない `apiKey` があれば `api_key`、それ以外の場合は `password` が選択されます。
 
 :::note[Suwayomi の認証]
 

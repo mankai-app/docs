@@ -17,14 +17,14 @@ description: 实现 Mankai HTTP 插件调用的兼容服务器 API，提供认�
 
 ### `GET /`
 
-获取服务器信息。
+获取服务器信息。此端点必须允许登录前访问，以便 Mankai 获取登录方式。
 
 **响应 — `200 OK`**
 
 ```ts
 interface ServerInfoResponse {
   id: string
-  authenticationEnabled: boolean
+  authentication?: Authentication
   editorEnabled?: boolean // default: false
   name?: string
   version?: string
@@ -88,43 +88,44 @@ type PluginCapability =
 
 ## 认证（可选）
 
-若要在服务器上启用认证，必须实现以下两个端点。
+在 `GET /` 的 `authentication` 字段中指定登录方式。公开来源可省略此字段。
 
-:::note[认证标头]
+```ts
+type Authentication =
+  | { method: 'basic'; url?: string; useEmail?: boolean }
+  | { method: 'web'; url: string; cookieKey?: string }
+```
 
-客户端调用 `/auth/*` 和 `/` 以外的端点时，会在 `Authorization` 请求标头中包含 `accessToken`。
+登录 URL 可以是绝对 HTTP(S) URL，也可以是相对于 API 基础 URL 的地址。Mankai 将基础 URL 视为目录。例如，基础 URL 为 `https://example.com/api/` 时，`auth/login` 解析为 `https://example.com/api/auth/login`，`/login` 解析为 `https://example.com/login`。
 
-:::
+### 密码登录 (`basic`)
 
-### `POST /auth/login`
+Mankai 使用用户名和密码换取 Bearer 令牌。将 `useEmail` 设为 `true` 会显示电子邮箱字段，并在登录请求中发送 `email`。
 
-使用用户名和密码换取访问令牌与刷新令牌。
+#### `POST /auth/login`
+
+Mankai 默认向 API 基础 URL 下的 `auth/login` 发送请求。可通过 `authentication.url` 指定其他登录端点。接受 `application/json` 请求体，其中包含 `password` 和 `username`（默认），或 `password` 和 `email`（`useEmail` 为 `true` 时）。
 
 **请求体**
 
 ```ts
-interface LoginRequest {
-  username: string
-  password: string
-}
+type LoginRequest =
+  { username: string; password: string } | { email: string; password: string }
 ```
 
 **响应 — `200 OK`**
 
 ```ts
 interface LoginResponse {
-  message: string
-  user: {
-    // User Details (Optional)
-  }
-  accessToken: string
   refreshToken: string
 }
 ```
 
-### `POST /auth/refresh`
+登录后，Mankai 会立即用非空的 `refreshToken` 调用 `POST /auth/refresh`。登录响应可以省略 `accessToken`。
 
-使用有效的刷新令牌换取新的访问令牌。
+#### `POST /auth/refresh`
+
+使用有效的刷新令牌换取新的访问令牌。Mankai 始终将此 JSON 请求发送到 API 基础 URL 下的 `auth/refresh`。
 
 **请求体**
 
@@ -138,10 +139,34 @@ interface RefreshRequest {
 
 ```ts
 interface RefreshResponse {
-  message: string
   accessToken: string
+  refreshToken?: string
 }
 ```
+
+返回非空的 `accessToken`。如果轮换刷新令牌，同时返回新的非空 `refreshToken`。省略时，Mankai 继续使用原有的刷新令牌。
+
+Mankai 会在经过认证的 API 请求中添加 `Authorization: Bearer <accessToken>`。遇到 `401` 或 `403` 时，Mankai 会刷新访问令牌并重试一次原请求。如果刷新端点返回 `401` 或 `403`，Mankai 会尝试使用已保存的凭据重新登录。登录和刷新端点应接受不带 Bearer 令牌的请求。
+
+### 网页登录 (`web`)
+
+通过 `url` 指定在 Mankai 应用内浏览器中打开的登录页面。登录后，网站需设置会话 Cookie，默认名称为 `mankai-session`。如果使用其他名称，请通过 `cookieKey` 指定。
+
+```json
+{
+  "authentication": {
+    "method": "web",
+    "url": "/login",
+    "cookieKey": "reader-session"
+  }
+}
+```
+
+Cookie 必须有非空值，并且对 API 基础 URL 有效。请设置可以覆盖 API 的域和路径，并为 `Secure` Cookie 使用 HTTPS。例如，若 API 位于 `/api/` 下，同一主机上的登录页面可以设置 `Path=/`。
+
+Mankai 检测到匹配的 Cookie 后会关闭登录页面，并在 API 请求中附带该 Cookie。会话无效或过期时请返回 `401`，以便 Mankai 提示用户重新登录。
+
+对于两种登录方式，需要来源会话才能访问的图片应使用相对于 API 的 URL，或 API 基础 URL 下的绝对 URL。Mankai 会单独请求外部图片 URL。
 
 <span id="manga"></span>
 

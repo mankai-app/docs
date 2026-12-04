@@ -161,7 +161,7 @@ interface ProcessContext {
 
 ## 認證（可選）
 
-將 `authenticationEnabled` 設為 `true`，即可讓 `POST /process` 要求 JWT Bearer 認證。Mankai 隨後顯示使用者名稱和密碼欄位，並使用與 HTTP 外掛模組相同的權杖流程。
+將 `authenticationEnabled` 設為 `true`，即可讓 `POST /process` 要求 JWT Bearer 認證。Mankai 會顯示使用者名稱和密碼欄位，並使用[預設密碼登入的權杖流程](/zh-tw/api/http-api/#authentication-optional)。
 
 ### `POST /auth/login`
 
@@ -178,10 +178,11 @@ interface ProcessContext {
 
 ```json
 {
-  "accessToken": "short-lived JWT",
   "refreshToken": "long-lived refresh token"
 }
 ```
+
+Mankai 會立即將非空的 `refreshToken` 傳送到 `POST /auth/refresh`，以取得存取權杖。
 
 ### `POST /auth/refresh`
 
@@ -203,7 +204,7 @@ interface ProcessContext {
 
 :::note[認證行為]
 
-對於啟用認證的處理器，Mankai 在 `POST /process` 中發送 `Authorization: Bearer <accessToken>`。`401` 或 `403` 回應會觸發一次權杖更新，並將原始多部分請求重試一次。中繼資料端點和 `/auth/*` 端點始終無需 Bearer 權杖。
+傳回非空的 `accessToken`。若更換更新權杖，可以同時傳回新的 `refreshToken`。Mankai 在 `POST /process` 中傳送 `Authorization: Bearer <accessToken>`。遇到 `401` 或 `403` 時，Mankai 會更新權杖並重試一次多部分請求。若更新端點傳回 `401` 或 `403`，Mankai 會嘗試使用已設定的憑證重新登入。中繼資料、登入與更新端點須接受未附 Bearer 權杖的請求。
 
 省略 `authenticationEnabled` 或將其設為 `false` 時，無需實作認證端點，Mankai 發送 `POST /process` 時也不會附帶 `Authorization` 標頭。
 

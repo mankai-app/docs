@@ -155,7 +155,7 @@ interface ProcessContext {
 
 ## 認証（任意）
 
-`authenticationEnabled` を `true` にすると、`POST /process` に JWT の Bearer 認証が必要になります。Mankai はユーザー名とパスワードの入力欄を表示し、HTTP プラグインと同じトークンの取得と更新の流れを使用します。
+`authenticationEnabled` を `true` にすると、`POST /process` に JWT の Bearer 認証が必要になります。Mankai はユーザー名とパスワードの入力欄を表示し、[既定のパスワードログインのトークンフロー](/ja/api/http-api/#authentication-optional)を使用します。
 
 ### `POST /auth/login`
 
@@ -172,10 +172,11 @@ interface ProcessContext {
 
 ```json
 {
-  "accessToken": "short-lived JWT",
   "refreshToken": "long-lived refresh token"
 }
 ```
+
+Mankai は空でない `refreshToken` をすぐに `POST /auth/refresh` に送り、アクセストークンを取得します。
 
 ### `POST /auth/refresh`
 
@@ -197,7 +198,7 @@ interface ProcessContext {
 
 :::note[認証の動作]
 
-認証を使用する処理サービスでは、Mankai は `POST /process` に `Authorization: Bearer <accessToken>` を付けて送信します。`401` または `403` のレスポンスを受け取ると、トークンを 1 回更新し、元のマルチパートリクエストを 1 回再試行します。メタデータと `/auth/*` のエンドポイントでは、Bearer トークンを要求しないでください。
+空でない `accessToken` を返してください。リフレッシュトークンを更新する場合は、新しい `refreshToken` も返します。Mankai は `POST /process` に `Authorization: Bearer <accessToken>` を付けます。`401` または `403` を受け取ると、トークンを更新し、マルチパートリクエストを 1 回再試行します。更新先で `401` または `403` が返ると、設定済みの認証情報で再ログインを試みます。メタデータ、ログイン、トークン更新の各エンドポイントでは、Bearer トークンなしのリクエストを受け付けてください。
 
 `authenticationEnabled` を省略するか `false` にした場合、認証用エンドポイントの実装は不要です。Mankai は `Authorization` ヘッダーなしで `POST /process` を送信します。
 

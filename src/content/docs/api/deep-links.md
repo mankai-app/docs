@@ -27,19 +27,23 @@ mankai://add-plugins?<type>=<base62-url>&<type>=<base62-url>
 
 Each query parameter names a source type and contains the Base62 encoding of that source's complete URL. A link can contain multiple parameters, including repeated types.
 
-| Parameter  | Source            | URL to encode                                                                           | Optional URL query settings                 |
-| ---------- | ----------------- | --------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `js`       | JavaScript        | URL of the [JSON manifest](/api/javascript-plugins/)                                    | Configuration keys declared in the manifest |
-| `http`     | Mankai Compatible | Base URL of the [compatible API](/api/http-api/), where the server metadata is returned | `username`, `password`                      |
-| `komga`    | Komga Server      | Server base URL                                                                         | `name`, `username`, `password`, `apiKey`    |
-| `kavita`   | Kavita Server     | Server base URL                                                                         | `name`, `username`, `password`, `apiKey`    |
-| `suwayomi` | Suwayomi Server   | Server base URL                                                                         | `name`, `username`, `password`, `authMode`  |
+| Parameter  | Source            | URL to encode                                                                           | Optional URL query settings                              |
+| ---------- | ----------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `js`       | JavaScript        | URL of the [JSON manifest](/api/javascript-plugins/)                                    | Configuration keys declared in the manifest              |
+| `http`     | Mankai Compatible | Base URL of the [compatible API](/api/http-api/), where the server metadata is returned | `username` or `email`, and `password` (password sign-in) |
+| `komga`    | Komga Server      | Server base URL                                                                         | `name`, `username`, `password`, `apiKey`, `authMode`     |
+| `kavita`   | Kavita Server     | Server base URL                                                                         | `name`, `username`, `password`, `apiKey`, `authMode`     |
+| `suwayomi` | Suwayomi Server   | Server base URL                                                                         | `name`, `username`, `password`, `authMode`               |
 
 Use absolute HTTP or HTTPS URLs. File System sources and file shares such as SMB, FTP, SFTP, FTPS, NFS, WebDAV, and OPDS cannot be installed through this link.
 
 ### Source settings
 
 Add optional settings to the source URL before encoding it. Keys such as `apiKey` and `authMode` are case-sensitive. For server sources, Mankai extracts the settings and removes the query, URL credentials, and fragment from the server endpoint. For JavaScript sources, Mankai fetches the complete manifest URL and applies query parameters that match its configuration keys.
+
+For a Mankai Compatible source with [password sign-in](/api/http-api/#authentication-optional), use `username` by default or `email` when its metadata sets `useEmail: true`. For web sign-in and JavaScript plugin authentication, users sign in after installation from **Settings → Sources → [source] → Credentials**.
+
+For Komga and Kavita, `authMode` accepts `password` or `api_key`. When omitted, Mankai selects `api_key` if the URL supplies a nonempty `apiKey`, and `password` otherwise.
 
 :::note[Suwayomi authentication]
 

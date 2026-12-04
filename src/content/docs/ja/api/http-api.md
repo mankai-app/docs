@@ -17,14 +17,14 @@ sidebar:
 
 ### `GET /`
 
-サーバーの情報を取得します。
+サーバーの情報を取得します。Mankai がログイン方式を判別できるよう、このエンドポイントはログイン前にアクセスできるようにしてください。
 
 **レスポンス — `200 OK`**
 
 ```ts
 interface ServerInfoResponse {
   id: string
-  authenticationEnabled: boolean
+  authentication?: Authentication
   editorEnabled?: boolean // default: false
   name?: string
   version?: string
@@ -84,45 +84,48 @@ type PluginCapability =
 
 :::
 
+<span id="authentication-optional"></span>
+
 ## 認証（任意）
 
-サーバーで認証を有効にする場合は、次の 2 つのエンドポイントを実装する必要があります。
+`GET /` の `authentication` でログイン方式を指定します。公開ソースではこのフィールドを省略します。
 
-:::note[認証ヘッダー]
+```ts
+type Authentication =
+  | { method: 'basic'; url?: string; useEmail?: boolean }
+  | { method: 'web'; url: string; cookieKey?: string }
+```
 
-クライアントが `/auth/*` と `/` 以外のエンドポイントを呼び出すときは、`Authorization` ヘッダーに `accessToken` を含めます。
+ログイン URL には絶対 HTTP(S) URL、または API のベース URL からの相対 URL を指定できます。Mankai はベース URL をディレクトリとして扱います。たとえば `https://example.com/api/` に対して、`auth/login` は `https://example.com/api/auth/login`、`/login` は `https://example.com/login` になります。
 
-:::
+### パスワードでログイン (`basic`)
 
-### `POST /auth/login`
+Mankai はユーザー名とパスワードを Bearer トークンに交換します。`useEmail: true` を指定すると、メールアドレスの入力欄を表示し、ログインリクエストでは `email` を使用します。
 
-ユーザー名とパスワードを、アクセストークンとリフレッシュトークンに交換します。
+#### `POST /auth/login`
+
+既定では API のベース URL 配下の `auth/login` に送信します。別のログイン先を使用する場合は `authentication.url` を指定してください。`application/json` のボディで `password` と `username`（既定）、または `password` と `email`（`useEmail` が `true` の場合）を受け付けます。
 
 **リクエストボディ**
 
 ```ts
-interface LoginRequest {
-  username: string
-  password: string
-}
+type LoginRequest =
+  { username: string; password: string } | { email: string; password: string }
 ```
 
 **レスポンス — `200 OK`**
 
 ```ts
 interface LoginResponse {
-  message: string
-  user: {
-    // User Details (Optional)
-  }
-  accessToken: string
   refreshToken: string
 }
 ```
 
-### `POST /auth/refresh`
+Mankai はログイン直後に、空でない `refreshToken` を使って `POST /auth/refresh` を呼び出します。ログインレスポンスの `accessToken` は省略できます。
 
-有効なリフレッシュトークンを、新しいアクセストークンに交換します。
+#### `POST /auth/refresh`
+
+有効なリフレッシュトークンを、新しいアクセストークンに交換します。Mankai は常に API のベース URL 配下の `auth/refresh` に JSON を送信します。
 
 **リクエストボディ**
 
@@ -136,10 +139,34 @@ interface RefreshRequest {
 
 ```ts
 interface RefreshResponse {
-  message: string
   accessToken: string
+  refreshToken?: string
 }
 ```
+
+空でない `accessToken` を返してください。リフレッシュトークンを更新する場合は、空でない新しい `refreshToken` も返します。省略すると Mankai は以前の値を使い続けます。
+
+Mankai は認証済みの API リクエストに `Authorization: Bearer <accessToken>` を付けます。`401` または `403` を受け取ると、アクセストークンを更新し、元のリクエストを 1 回再試行します。更新先で `401` または `403` が返ると、保存済みの認証情報で再ログインを試みます。ログイン先と更新先では Bearer トークンなしのリクエストを受け付けてください。
+
+### Web ログイン (`web`)
+
+`url` に、Mankai のアプリ内ブラウザで開くログインページを指定します。ログイン後、サイトは既定で `mankai-session` という名前のセッションクッキーを設定します。別の名前を使う場合は `cookieKey` に指定してください。
+
+```json
+{
+  "authentication": {
+    "method": "web",
+    "url": "/login",
+    "cookieKey": "reader-session"
+  }
+}
+```
+
+クッキーには空でない値が必要で、API のベース URL に対して有効である必要があります。API を含むようにドメインとパスを設定し、`Secure` クッキーには HTTPS を使用します。たとえば、API が `/api/` 配下にある場合、同じホストのログインページで `Path=/` を設定できます。
+
+Mankai は条件に合うクッキーを検出するとログインページを閉じ、そのクッキーを API リクエストに付けます。セッションが無効または期限切れの場合は `401` を返すと、ユーザーに再ログインを求めることができます。
+
+どちらの方式でも、ソースのセッションが必要な画像には、API からの相対 URL または API のベース URL 配下の絶対 URL を指定します。外部画像の URL は別のリクエストで取得されます。
 
 ## 漫画
 
