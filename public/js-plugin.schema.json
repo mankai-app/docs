@@ -1,0 +1,288 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://mankai.app/js-plugin.schema.json",
+  "title": "Mankai JavaScript Plugin Manifest",
+  "description": "Manifest for a JavaScript source plugin in Mankai.",
+  "type": "object",
+  "required": ["id"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Schema URL used by JSON editors."
+    },
+    "id": {
+      "type": "string",
+      "description": "Stable, globally unique plugin identifier used to scope persistent storage."
+    },
+    "name": {
+      "type": ["string", "null"],
+      "description": "Display name. Defaults to the plugin ID."
+    },
+    "version": {
+      "type": ["string", "null"],
+      "description": "Version shown in the app and used to check for updates."
+    },
+    "description": {
+      "type": ["string", "null"]
+    },
+    "authors": {
+      "$ref": "#/definitions/optionalStringList"
+    },
+    "repository": {
+      "type": ["string", "null"],
+      "description": "Source-code or project URL."
+    },
+    "icon": {
+      "type": ["string", "null"],
+      "description": "HTTP(S) URL of the source icon."
+    },
+    "homePage": {
+      "type": ["string", "null"],
+      "description": "HTTP(S) URL of the source website."
+    },
+    "updatesUrl": {
+      "type": ["string", "null"],
+      "description": "URL of the manifest to check for updates."
+    },
+    "availableGenres": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/definitions/genre" }
+    },
+    "availableCustomGenres": {
+      "$ref": "#/definitions/optionalStringList"
+    },
+    "availableCustomSorts": {
+      "$ref": "#/definitions/optionalStringList"
+    },
+    "scripts": {
+      "$ref": "#/definitions/scripts"
+    },
+    "authentication": {
+      "$ref": "#/definitions/authentication"
+    },
+    "configs": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/definitions/config" }
+    },
+    "getImageHeaders": {
+      "type": ["object", "null"],
+      "description": "Static image request headers. When supplied, Mankai skips the getImage callback.",
+      "additionalProperties": { "type": "string" }
+    },
+    "cooldown": {
+      "$ref": "#/definitions/cooldown"
+    },
+    "capabilities": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/definitions/capability" }
+    },
+    "localizations": {
+      "type": ["object", "null"],
+      "description": "Source metadata overrides keyed by language tag.",
+      "additionalProperties": { "$ref": "#/definitions/pluginLocalization" }
+    }
+  },
+  "definitions": {
+    "optionalStringList": {
+      "type": ["array", "null"],
+      "items": { "type": "string" }
+    },
+    "genre": {
+      "enum": [
+        "action",
+        "romance",
+        "yuri",
+        "boysLove",
+        "otokonoko",
+        "schoolLife",
+        "adventure",
+        "harem",
+        "speculativeFiction",
+        "war",
+        "suspense",
+        "fanFiction",
+        "comedy",
+        "magic",
+        "horror",
+        "historical",
+        "sports",
+        "mature",
+        "mecha"
+      ]
+    },
+    "capability": {
+      "enum": [
+        "onlineCheck",
+        "suggestions",
+        "list",
+        "listByGenre",
+        "listByCustomGenre",
+        "listByStatus",
+        "listByUpdateTime",
+        "listByPopularity",
+        "listByCustomSort",
+        "search",
+        "searchByGenre",
+        "searchByCustomGenre",
+        "searchByStatus",
+        "searchByAuthor",
+        "searchByUpdateTime",
+        "searchByPopularity",
+        "searchByCustomSort",
+        "mangaDetails",
+        "batchMangas",
+        "mangaUpdates",
+        "chapter",
+        "image"
+      ]
+    },
+    "scripts": {
+      "type": ["object", "null"],
+      "description": "Each script is a self-contained ECMAScript module that default-exports a function. Unknown script names are ignored by Mankai.",
+      "properties": {
+        "isOnline": { "type": "string" },
+        "loginBasic": { "type": "string" },
+        "loginWeb": { "type": "string" },
+        "isLoggedIn": { "type": "string" },
+        "logout": { "type": "string" },
+        "getSuggestion": { "type": "string" },
+        "search": { "type": "string" },
+        "getList": { "type": "string" },
+        "getMangas": { "type": "string" },
+        "getMangaUpdates": { "type": "string" },
+        "getDetailedManga": { "type": "string" },
+        "getChapter": { "type": "string" },
+        "getImage": { "type": "string" }
+      },
+      "additionalProperties": { "type": "string" }
+    },
+    "authentication": {
+      "description": "Sign-in method for the source.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["method"],
+          "properties": {
+            "method": { "const": "basic" },
+            "useEmail": {
+              "type": ["boolean", "null"],
+              "description": "Label the identifier field as Email when true."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["method", "url"],
+          "properties": {
+            "method": { "const": "web" },
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#\\s]+",
+              "description": "Absolute HTTP(S) URL of the sign-in page."
+            }
+          }
+        }
+      ]
+    },
+    "config": {
+      "type": "object",
+      "required": ["key", "name", "type"],
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "Configuration key used by scripts and URL overrides."
+        },
+        "name": { "type": "string" },
+        "description": { "type": ["string", "null"] },
+        "type": {
+          "enum": [
+            "text",
+            "password",
+            "number",
+            "slider",
+            "boolean",
+            "select",
+            "color"
+          ]
+        },
+        "defaultValue": {
+          "description": "Initial value exposed to scripts through getConfigs()."
+        },
+        "options": {
+          "type": ["array", "null"],
+          "description": "Options for a select field.",
+          "items": { "type": "string" }
+        },
+        "min": {
+          "type": ["number", "null"],
+          "description": "Minimum slider value."
+        },
+        "max": {
+          "type": ["number", "null"],
+          "description": "Maximum slider value."
+        },
+        "step": {
+          "type": ["number", "null"],
+          "description": "Slider increment."
+        },
+        "supportsOpacity": {
+          "type": ["boolean", "null"],
+          "description": "Enable opacity control for a color field."
+        }
+      }
+    },
+    "cooldown": {
+      "type": ["object", "null"],
+      "properties": {
+        "default": {
+          "type": ["integer", "null"],
+          "description": "Minimum spacing between non-image operations in milliseconds."
+        },
+        "getImage": {
+          "type": ["integer", "null"],
+          "description": "Minimum spacing between image requests in milliseconds."
+        },
+        "getImageConcurrency": {
+          "type": ["integer", "null"],
+          "description": "Maximum number of concurrent image requests. Values below 1 leave concurrency unlimited."
+        }
+      }
+    },
+    "pluginLocalization": {
+      "type": "object",
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "description": { "type": ["string", "null"] },
+        "authors": { "$ref": "#/definitions/optionalStringList" },
+        "repository": { "type": ["string", "null"] },
+        "icon": { "type": ["string", "null"] },
+        "homePage": { "type": ["string", "null"] },
+        "availableCustomGenres": {
+          "$ref": "#/definitions/optionalStringList"
+        },
+        "availableCustomSorts": {
+          "$ref": "#/definitions/optionalStringList"
+        },
+        "configs": {
+          "type": ["object", "null"],
+          "description": "Translated configuration labels keyed by configuration key.",
+          "additionalProperties": { "$ref": "#/definitions/configLocalization" }
+        }
+      }
+    },
+    "configLocalization": {
+      "type": "object",
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "description": { "type": ["string", "null"] },
+        "options": {
+          "type": ["object", "null"],
+          "description": "Translated labels keyed by original option value.",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    }
+  }
+}
