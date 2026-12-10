@@ -26,6 +26,7 @@ type ScriptName =
   | 'isOnline'
   | 'loginBasic'
   | 'loginWeb'
+  | 'loginOAuth'
   | 'isLoggedIn'
   | 'logout'
   | 'getSuggestion'
@@ -141,19 +142,30 @@ export default async function isOnline() {
 
 ```ts
 type Authentication =
-  { method: 'basic'; useEmail?: boolean } | { method: 'web'; url: string }
+  | { method: 'basic'; useEmail?: boolean }
+  | { method: 'web'; url: string }
+  | {
+      method: 'oauth'
+      url: string
+      callbackScheme: string
+      pkce: boolean
+      tokenUrl?: string
+    }
 ```
 
 `basic` はユーザー名とパスワードの入力欄を表示します。`useEmail: true` を指定すると、最初の欄が**メールアドレス**になります。`web` ではログインページの絶対 HTTP(S) URL を指定します。
 
+`oauth` では、`url` と、必要な場合は `tokenUrl` に絶対 HTTP(S) URL を指定します。[OAuth の設定](/ja/api/http-api/#oauth)を参照してください。
+
 選択した方式のログインスクリプトと、セッションを扱う 2 つのスクリプトを用意します。各スクリプトには、他のコールバックと同じエクスポート形式を使ってください。
 
-| スクリプト                         | 仕様                                                                                                                                                              |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `loginBasic(identifier, password)` | 2 つの文字列を受け取ります。ソースにログインリクエストを送り、セッションを保存して、成功時は `true`、認証情報が拒否された場合は `false` を返します。              |
-| `loginWeb(cookies)`                | アプリ内ブラウザからクッキーの配列を受け取ります。有効なセッションを確認して保存したら `true` を返してブラウザを閉じます。ログインを待つ間は `false` を返します。 |
-| `isLoggedIn()`                     | 有効なセッションがあるかを真偽値で返します。Mankai はこの値を認証状態の表示に使います。                                                                           |
-| `logout()`                         | ソースのセッションを消去します。Mankai は実行後に `isLoggedIn()` が `false` を返すことを確認します。                                                              |
+| スクリプト                             | 仕様                                                                                                                                                              |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `loginBasic(identifier, password)`     | 2 つの文字列を受け取ります。ソースにログインリクエストを送り、セッションを保存して、成功時は `true`、認証情報が拒否された場合は `false` を返します。              |
+| `loginWeb(cookies)`                    | アプリ内ブラウザからクッキーの配列を受け取ります。有効なセッションを確認して保存したら `true` を返してブラウザを閉じます。ログインを待つ間は `false` を返します。 |
+| `loginOAuth(callbackUrl, accessToken)` | コールバック URL とアクセストークンを受け取ります。セッションを保存し、成功時は `true`、失敗時は `false` を返します。                                             |
+| `isLoggedIn()`                         | 有効なセッションがあるかを真偽値で返します。Mankai はこの値を認証状態の表示に使います。                                                                           |
+| `logout()`                             | ソースのセッションを消去します。Mankai は実行後に `isLoggedIn()` が `false` を返すことを確認します。                                                              |
 
 Mankai はブラウザのクッキーが変わるたびに確認します。最初の配列は空の場合もあります。ログイン URL またはマニフェストの元の `homePage` とドメインが一致する、期限内のクッキーが配列に含まれます。Secure 属性付きのクッキーは HTTPS の場合に渡されます。
 

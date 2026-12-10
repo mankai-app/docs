@@ -41,7 +41,7 @@ Use absolute HTTP or HTTPS URLs. File System sources and file shares such as SMB
 
 Add optional settings to the source URL before encoding it. Keys such as `apiKey` and `authMode` are case-sensitive. For server sources, Mankai extracts the settings and removes the query, URL credentials, and fragment from the server endpoint. For JavaScript sources, Mankai fetches the complete manifest URL and applies query parameters that match its configuration keys.
 
-For a Mankai Compatible source with [password sign-in](/api/http-api/#authentication-optional), use `username` by default or `email` when its metadata sets `useEmail: true`. For web sign-in and JavaScript plugin authentication, users sign in after installation from **Settings → Sources → [source] → Credentials**.
+For a Mankai Compatible source with [password sign-in](/api/http-api/#authentication-optional), use `username` by default or `email` when its metadata sets `useEmail: true`. For web sign-in, OAuth, and JavaScript plugin authentication, users sign in after installation from **Settings → Sources → [source] → Credentials**.
 
 For Komga and Kavita, `authMode` accepts `password` or `api_key`. When omitted, Mankai selects `api_key` if the URL supplies a nonempty `apiKey`, and `password` otherwise.
 

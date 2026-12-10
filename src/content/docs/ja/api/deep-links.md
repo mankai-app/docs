@@ -41,7 +41,7 @@ HTTP または HTTPS の絶対 URL を使います。ファイルシステムの
 
 任意の設定は、符号化する前にソース URL に追加します。`apiKey` や `authMode` などのキーは大文字と小文字を区別します。サーバー型ソースでは、Mankai が設定を取り出し、クエリ、URL 内の認証情報、フラグメントを接続先から除きます。JavaScript ソースでは、完全なマニフェスト URL から取得し、宣言済みの設定キーに一致するクエリを反映します。
 
-[パスワードでログインする Mankai 互換ソース](/ja/api/http-api/#authentication-optional)では、通常は `username`、サーバーのメタデータに `useEmail: true` がある場合は `email` を使います。Web ログインと JavaScript プラグインの認証は、追加後に**設定 → ソース**でソースを選び、**認証情報**から行います。
+[パスワードでログインする Mankai 互換ソース](/ja/api/http-api/#authentication-optional)では、通常は `username`、サーバーのメタデータに `useEmail: true` がある場合は `email` を使います。Web ログイン、OAuth、JavaScript プラグインの認証は、追加後に**設定 → ソース**でソースを選び、**認証情報**から行います。
 
 Komga と Kavita の `authMode` には `password` または `api_key` を指定できます。省略時は、URL に空でない `apiKey` があれば `api_key`、それ以外の場合は `password` が選択されます。
 

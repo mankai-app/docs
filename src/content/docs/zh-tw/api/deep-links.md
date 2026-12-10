@@ -41,7 +41,7 @@ mankai://add-plugins?<type>=<base62-url>&<type>=<base62-url>
 
 先將可選設定加入來源 URL，再進行編碼。`apiKey`、`authMode` 等設定鍵區分大小寫。對於伺服器來源，Mankai 會擷取設定，並從伺服器端點移除查詢字串、URL 中的憑證和片段。對於 JavaScript 來源，Mankai 會透過完整的清單 URL 取得內容，並套用與清單設定鍵相符的查詢參數。
 
-對於使用[密碼登入](/zh-tw/api/http-api/#authentication-optional)的 Mankai 相容來源，預設使用 `username`。若伺服器中繼資料設有 `useEmail: true`，請使用 `email`。使用網頁登入的來源和啟用驗證的 JavaScript 外掛模組可在安裝後登入。開啟**設定 → 來源**，選取該來源，再使用**憑證**。
+對於使用[密碼登入](/zh-tw/api/http-api/#authentication-optional)的 Mankai 相容來源，預設使用 `username`。若伺服器中繼資料設有 `useEmail: true`，請使用 `email`。使用網頁登入或 OAuth 的來源以及啟用驗證的 JavaScript 外掛模組可在安裝後登入。開啟**設定 → 來源**，選取該來源，再使用**憑證**。
 
 Komga 和 Kavita 的 `authMode` 支援 `password` 和 `api_key`。省略時，若 URL 提供非空的 `apiKey`，Mankai 會選用 `api_key`，否則選用 `password`。
 

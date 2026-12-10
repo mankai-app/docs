@@ -26,6 +26,7 @@ type ScriptName =
   | 'isOnline'
   | 'loginBasic'
   | 'loginWeb'
+  | 'loginOAuth'
   | 'isLoggedIn'
   | 'logout'
   | 'getSuggestion'
@@ -145,19 +146,30 @@ export default async function isOnline() {
 
 ```ts
 type Authentication =
-  { method: 'basic'; useEmail?: boolean } | { method: 'web'; url: string }
+  | { method: 'basic'; useEmail?: boolean }
+  | { method: 'web'; url: string }
+  | {
+      method: 'oauth'
+      url: string
+      callbackScheme: string
+      pkce: boolean
+      tokenUrl?: string
+    }
 ```
 
 选择 `basic` 时，Mankai 会显示用户名和密码输入框。设置 `useEmail: true` 可将第一个字段标为**电子邮箱**。选择 `web` 时，请提供登录页面的绝对 HTTP(S) URL。
 
+使用 `oauth` 时，请为 `url` 及需要填写的 `tokenUrl` 指定绝对 HTTP(S) URL。请参阅 [OAuth 设置](/zh-cn/api/http-api/#oauth)。
+
 请提供所选方式的登录脚本和两个会话脚本。每个脚本都使用与其他回调相同的导出格式。
 
-| 脚本                               | 约定                                                                                                          |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `loginBasic(identifier, password)` | 接收两个字符串。向来源发送登录请求并保存会话状态，成功时返回 `true`，凭据被拒绝时返回 `false`。               |
-| `loginWeb(cookies)`                | 接收应用内浏览器的 Cookie 数组。识别并保存有效会话后返回 `true`，浏览器随即关闭。仍需等待登录时返回 `false`。 |
-| `isLoggedIn()`                     | 返回布尔值，表示来源是否有有效会话。Mankai 用它来显示认证状态。                                               |
-| `logout()`                         | 清除来源会话。Mankai 随后检查 `isLoggedIn()` 是否返回 `false`。                                               |
+| 脚本                                   | 约定                                                                                                          |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `loginBasic(identifier, password)`     | 接收两个字符串。向来源发送登录请求并保存会话状态，成功时返回 `true`，凭据被拒绝时返回 `false`。               |
+| `loginWeb(cookies)`                    | 接收应用内浏览器的 Cookie 数组。识别并保存有效会话后返回 `true`，浏览器随即关闭。仍需等待登录时返回 `false`。 |
+| `loginOAuth(callbackUrl, accessToken)` | 接收回调 URL 和访问令牌。保存会话，成功时返回 `true`，失败时返回 `false`。                                    |
+| `isLoggedIn()`                         | 返回布尔值，表示来源是否有有效会话。Mankai 用它来显示认证状态。                                               |
+| `logout()`                             | 清除来源会话。Mankai 随后检查 `isLoggedIn()` 是否返回 `false`。                                               |
 
 Mankai 会在浏览器的 Cookie 发生变化时检查。数组最初可能为空，其中只包含域名与登录 URL 或清单中的原始 `homePage` 匹配且未过期的 Cookie。带 Secure 属性的 Cookie 仅在匹配 HTTPS URL 时传入。
 

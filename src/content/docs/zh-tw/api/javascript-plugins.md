@@ -26,6 +26,7 @@ type ScriptName =
   | 'isOnline'
   | 'loginBasic'
   | 'loginWeb'
+  | 'loginOAuth'
   | 'isLoggedIn'
   | 'logout'
   | 'getSuggestion'
@@ -145,19 +146,30 @@ export default async function isOnline() {
 
 ```ts
 type Authentication =
-  { method: 'basic'; useEmail?: boolean } | { method: 'web'; url: string }
+  | { method: 'basic'; useEmail?: boolean }
+  | { method: 'web'; url: string }
+  | {
+      method: 'oauth'
+      url: string
+      callbackScheme: string
+      pkce: boolean
+      tokenUrl?: string
+    }
 ```
 
 選擇 `basic` 時，Mankai 會顯示使用者名稱和密碼輸入欄位。設定 `useEmail: true` 可以將第一個欄位標為**電郵地址**。選擇 `web` 時，請提供登入頁面的絕對 HTTP(S) URL。
 
+使用 `oauth` 時，請為 `url` 及需要填寫的 `tokenUrl` 指定絕對 HTTP(S) URL。請參閱 [OAuth 設定](/zh-tw/api/http-api/#oauth)。
+
 請提供所選方式的登入腳本和兩個工作階段腳本。每個腳本都使用與其他回呼相同的匯出格式。
 
-| 腳本                               | 規格                                                                                                                    |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `loginBasic(identifier, password)` | 接收兩個字串。向來源傳送登入請求並儲存工作階段狀態，成功時傳回 `true`，憑證遭拒時傳回 `false`。                         |
-| `loginWeb(cookies)`                | 接收應用程式內瀏覽器的 Cookie 陣列。辨識並儲存有效的工作階段後傳回 `true`，瀏覽器隨即關閉。仍需等待登入時傳回 `false`。 |
-| `isLoggedIn()`                     | 傳回布林值，表示來源是否有有效的工作階段。Mankai 用此值顯示驗證狀態。                                                   |
-| `logout()`                         | 清除來源的工作階段。Mankai 隨後檢查 `isLoggedIn()` 是否傳回 `false`。                                                   |
+| 腳本                                   | 規格                                                                                                                    |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `loginBasic(identifier, password)`     | 接收兩個字串。向來源傳送登入請求並儲存工作階段狀態，成功時傳回 `true`，憑證遭拒時傳回 `false`。                         |
+| `loginWeb(cookies)`                    | 接收應用程式內瀏覽器的 Cookie 陣列。辨識並儲存有效的工作階段後傳回 `true`，瀏覽器隨即關閉。仍需等待登入時傳回 `false`。 |
+| `loginOAuth(callbackUrl, accessToken)` | 接收回呼 URL 和存取權杖。儲存工作階段，成功時傳回 `true`，失敗時傳回 `false`。                                          |
+| `isLoggedIn()`                         | 傳回布林值，表示來源是否有有效的工作階段。Mankai 用此值顯示驗證狀態。                                                   |
+| `logout()`                             | 清除來源的工作階段。Mankai 隨後檢查 `isLoggedIn()` 是否傳回 `false`。                                                   |
 
 Mankai 會在瀏覽器的 Cookie 變更時檢查。陣列起初可能是空的，其中只包含網域與登入 URL 或清單中的原始 `homePage` 相符且未過期的 Cookie。帶有 Secure 屬性的 Cookie 僅在符合 HTTPS URL 時傳入。
 

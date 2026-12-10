@@ -92,6 +92,13 @@ Set `authentication` in `GET /` to advertise how users sign in. Omit the field f
 type Authentication =
   | { method: 'basic'; url?: string; useEmail?: boolean }
   | { method: 'web'; url: string; cookieKey?: string }
+  | {
+      method: 'oauth'
+      url: string
+      callbackScheme: string
+      pkce: boolean
+      tokenUrl?: string
+    }
 ```
 
 Login URLs can be absolute HTTP(S) URLs or relative to the API base URL, which Mankai treats as a directory. For a base URL of `https://example.com/api/`, `auth/login` resolves to `https://example.com/api/auth/login` and `/login` resolves to `https://example.com/login`.
@@ -164,7 +171,20 @@ The cookie must have a nonempty value and be valid for the API base URL. Set its
 
 Mankai closes the sign-in page when it finds a matching cookie and sends that cookie with API requests. Return `401` when the session is invalid or expired so Mankai can prompt the user to sign in again.
 
-For either method, use API-relative URLs or URLs under the API base for images that require the source session. Mankai fetches external image URLs separately.
+<span id="oauth"></span>
+
+### OAuth sign-in (`oauth`)
+
+Set `authentication.method` to `oauth` to let users sign in with their provider in the system browser.
+
+- `url` is the provider’s authorization URL.
+- `callbackScheme` is the custom scheme in the registered redirect URI.
+- Set `pkce` to `true` for authorization code sign-in or `false` if the provider returns an access token directly.
+- `tokenUrl` is the provider’s token endpoint and is required when `pkce` is `true`.
+
+The authorization and token URLs can be absolute HTTP(S) URLs or relative to the API base URL.
+
+For all sign-in methods, use API-relative URLs or URLs under the API base for images that require the source session. Mankai fetches external image URLs separately.
 
 ## Manga
 

@@ -94,6 +94,13 @@ type PluginCapability =
 type Authentication =
   | { method: 'basic'; url?: string; useEmail?: boolean }
   | { method: 'web'; url: string; cookieKey?: string }
+  | {
+      method: 'oauth'
+      url: string
+      callbackScheme: string
+      pkce: boolean
+      tokenUrl?: string
+    }
 ```
 
 登入 URL 可以是絕對 HTTP(S) URL，也可以是相對於 API 基礎 URL 的網址。Mankai 將基礎 URL 視為目錄。例如，基礎 URL 為 `https://example.com/api/` 時，`auth/login` 會解析為 `https://example.com/api/auth/login`，`/login` 會解析為 `https://example.com/login`。
@@ -166,7 +173,20 @@ Cookie 須有非空值，且適用於 API 基礎 URL。請設定能涵蓋 API �
 
 Mankai 偵測到相符的 Cookie 後會關閉登入頁面，並在 API 請求附上該 Cookie。工作階段失效或過期時請傳回 `401`，讓 Mankai 提示使用者重新登入。
 
-對於兩種登入方式，須透過來源工作階段存取的圖片應使用相對於 API 的 URL，或 API 基礎 URL 下的絕對 URL。Mankai 會另行請求外部圖片 URL。
+<span id="oauth"></span>
+
+### OAuth 登入 (`oauth`)
+
+將 `authentication.method` 設為 `oauth`，使用者即可在系統瀏覽器中登入提供者的帳戶。
+
+- `url` 是提供者的授權 URL。
+- `callbackScheme` 是已註冊的重新導向 URI 所使用的自訂配置（scheme）。
+- 使用授權碼登入時，將 `pkce` 設為 `true`。若提供者直接傳回存取權杖，則設為 `false`。
+- `tokenUrl` 是提供者的權杖端點。當 `pkce` 為 `true` 時必填。
+
+授權 URL 和權杖 URL 可以是絕對 HTTP(S) URL，也可以是相對於 API 基礎 URL 的網址。
+
+對於所有登入方式，須透過來源工作階段存取的圖片應使用相對於 API 的 URL，或 API 基礎 URL 下的絕對 URL。Mankai 會另行請求外部圖片 URL。
 
 <span id="manga"></span>
 

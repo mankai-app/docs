@@ -143,6 +143,7 @@
         "isOnline": { "type": "string" },
         "loginBasic": { "type": "string" },
         "loginWeb": { "type": "string" },
+        "loginOAuth": { "type": "string" },
         "isLoggedIn": { "type": "string" },
         "logout": { "type": "string" },
         "getSuggestion": { "type": "string" },
@@ -181,6 +182,47 @@
               "format": "uri",
               "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#\\s]+",
               "description": "Absolute HTTP(S) URL of the sign-in page."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["method", "url", "callbackScheme", "pkce"],
+          "properties": {
+            "method": { "const": "oauth" },
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#\\s]+",
+              "description": "Absolute HTTP(S) authorization URL."
+            },
+            "callbackScheme": {
+              "type": "string",
+              "pattern": "^(?![Hh][Tt][Tt][Pp][Ss]?$)[A-Za-z][A-Za-z0-9+.-]*$",
+              "description": "Custom URI scheme for the provider's redirect URI."
+            },
+            "pkce": {
+              "type": "boolean",
+              "description": "Use the authorization code flow with PKCE when true. When false, the callback must supply the access token."
+            },
+            "tokenUrl": {
+              "type": ["string", "null"],
+              "description": "Absolute HTTP(S) token endpoint. Required when pkce is true."
+            }
+          },
+          "if": {
+            "required": ["pkce"],
+            "properties": { "pkce": { "const": true } }
+          },
+          "then": {
+            "required": ["tokenUrl"],
+            "properties": {
+              "url": { "type": "string", "pattern": "^[^#]+$" },
+              "tokenUrl": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#\\s]+[^#]*$"
+              }
             }
           }
         }

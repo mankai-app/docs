@@ -94,6 +94,13 @@ type PluginCapability =
 type Authentication =
   | { method: 'basic'; url?: string; useEmail?: boolean }
   | { method: 'web'; url: string; cookieKey?: string }
+  | {
+      method: 'oauth'
+      url: string
+      callbackScheme: string
+      pkce: boolean
+      tokenUrl?: string
+    }
 ```
 
 ログイン URL には絶対 HTTP(S) URL、または API のベース URL からの相対 URL を指定できます。Mankai はベース URL をディレクトリとして扱います。たとえば `https://example.com/api/` に対して、`auth/login` は `https://example.com/api/auth/login`、`/login` は `https://example.com/login` になります。
@@ -166,7 +173,20 @@ Mankai は認証済みの API リクエストに `Authorization: Bearer <accessT
 
 Mankai は条件に合うクッキーを検出するとログインページを閉じ、そのクッキーを API リクエストに付けます。セッションが無効または期限切れの場合は `401` を返すと、ユーザーに再ログインを求めることができます。
 
-どちらの方式でも、ソースのセッションが必要な画像には、API からの相対 URL または API のベース URL 配下の絶対 URL を指定します。外部画像の URL は別のリクエストで取得されます。
+<span id="oauth"></span>
+
+### OAuth ログイン (`oauth`)
+
+`authentication.method` を `oauth` に設定すると、ユーザーはシステムブラウザでプロバイダーにログインできます。
+
+- `url` はプロバイダーの認可 URL です。
+- `callbackScheme` は登録済みのリダイレクト URI のカスタムスキームです。
+- 認可コードでログインする場合は `pkce` を `true` に、プロバイダーがアクセストークンを直接返す場合は `false` に設定します。
+- `tokenUrl` はプロバイダーのトークンエンドポイントです。`pkce` が `true` の場合に必須です。
+
+認可 URL とトークン URL には、絶対 HTTP(S) URL または API のベース URL からの相対 URL を指定できます。
+
+どのログイン方式でも、ソースのセッションが必要な画像には、API からの相対 URL または API のベース URL 配下の絶対 URL を指定します。外部画像の URL は別のリクエストで取得されます。
 
 ## 漫画
 

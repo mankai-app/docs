@@ -26,6 +26,7 @@ type ScriptName =
   | 'isOnline'
   | 'loginBasic'
   | 'loginWeb'
+  | 'loginOAuth'
   | 'isLoggedIn'
   | 'logout'
   | 'getSuggestion'
@@ -139,19 +140,30 @@ Set `authentication` in the manifest to show sign-in controls in Mankai. Omit it
 
 ```ts
 type Authentication =
-  { method: 'basic'; useEmail?: boolean } | { method: 'web'; url: string }
+  | { method: 'basic'; useEmail?: boolean }
+  | { method: 'web'; url: string }
+  | {
+      method: 'oauth'
+      url: string
+      callbackScheme: string
+      pkce: boolean
+      tokenUrl?: string
+    }
 ```
 
 For `basic`, Mankai shows a username and password form. Set `useEmail: true` to label the first field **Email**. For `web`, provide an absolute HTTP(S) URL for the sign-in page.
 
+For `oauth`, use absolute HTTP(S) URLs for `url` and for `tokenUrl` when it is required. See [OAuth settings](/api/http-api/#oauth).
+
 Provide the login script for the selected method and both session scripts. Each script uses the same [export format](#script-format) as the other callbacks.
 
-| Script                             | Contract                                                                                                                                                                           |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `loginBasic(identifier, password)` | Called with two strings. Perform the source's sign-in request, save the session state, and return `true` on success or `false` if the credentials are rejected.                    |
-| `loginWeb(cookies)`                | Receives an array of cookies from the in-app browser. Return `true` after identifying and saving a valid session to close the browser. Return `false` to keep waiting for sign-in. |
-| `isLoggedIn()`                     | Return a boolean indicating whether the source has an active session. Mankai uses it to show the authentication status.                                                            |
-| `logout()`                         | Clear the source session. Mankai checks that `isLoggedIn()` returns `false` afterward.                                                                                             |
+| Script                                 | Contract                                                                                                                                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `loginBasic(identifier, password)`     | Called with two strings. Perform the source's sign-in request, save the session state, and return `true` on success or `false` if the credentials are rejected.                    |
+| `loginWeb(cookies)`                    | Receives an array of cookies from the in-app browser. Return `true` after identifying and saving a valid session to close the browser. Return `false` to keep waiting for sign-in. |
+| `loginOAuth(callbackUrl, accessToken)` | Receives the callback URL and access token. Save the session and return `true` on success or `false` on failure.                                                                   |
+| `isLoggedIn()`                         | Return a boolean indicating whether the source has an active session. Mankai uses it to show the authentication status.                                                            |
+| `logout()`                             | Clear the source session. Mankai checks that `isLoggedIn()` returns `false` afterward.                                                                                             |
 
 Mankai checks the browser cookies as they change. The array may initially be empty. It includes unexpired cookies whose domains match the sign-in URL or the manifest's base `homePage`, subject to HTTPS for secure cookies.
 

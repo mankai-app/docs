@@ -94,6 +94,13 @@ type PluginCapability =
 type Authentication =
   | { method: 'basic'; url?: string; useEmail?: boolean }
   | { method: 'web'; url: string; cookieKey?: string }
+  | {
+      method: 'oauth'
+      url: string
+      callbackScheme: string
+      pkce: boolean
+      tokenUrl?: string
+    }
 ```
 
 登录 URL 可以是绝对 HTTP(S) URL，也可以是相对于 API 基础 URL 的地址。Mankai 将基础 URL 视为目录。例如，基础 URL 为 `https://example.com/api/` 时，`auth/login` 解析为 `https://example.com/api/auth/login`，`/login` 解析为 `https://example.com/login`。
@@ -166,7 +173,20 @@ Cookie 必须有非空值，并且对 API 基础 URL 有效。请设置可以覆
 
 Mankai 检测到匹配的 Cookie 后会关闭登录页面，并在 API 请求中附带该 Cookie。会话无效或过期时请返回 `401`，以便 Mankai 提示用户重新登录。
 
-对于两种登录方式，需要来源会话才能访问的图片应使用相对于 API 的 URL，或 API 基础 URL 下的绝对 URL。Mankai 会单独请求外部图片 URL。
+<span id="oauth"></span>
+
+### OAuth 登录 (`oauth`)
+
+将 `authentication.method` 设为 `oauth`，用户即可在系统浏览器中登录提供商的账户。
+
+- `url` 是提供商的授权 URL。
+- `callbackScheme` 是已注册的重定向 URI 的自定义协议名。
+- 使用授权码登录时，将 `pkce` 设为 `true`。如果提供商直接返回访问令牌，则设为 `false`。
+- `tokenUrl` 是提供商的令牌端点。当 `pkce` 为 `true` 时必填。
+
+授权 URL 和令牌 URL 可以是绝对 HTTP(S) URL，也可以是相对于 API 基础 URL 的地址。
+
+对于所有登录方式，需要来源会话才能访问的图片应使用相对于 API 的 URL，或 API 基础 URL 下的绝对 URL。Mankai 会单独请求外部图片 URL。
 
 <span id="manga"></span>
 
