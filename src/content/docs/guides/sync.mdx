@@ -4,6 +4,7 @@ description: Configure Custom Server or Supabase sync to share supported sources
 ---
 
 import DeviceScreenshots from '@/components/DeviceScreenshots.astro'
+import SupabaseSyncSetup from '@/components/SupabaseSyncSetup.astro'
 
 Sync is optional and shares supported sources and their settings, share connections, bookmarks, and reading progress across devices.
 
@@ -53,14 +54,24 @@ Use the username and password for an account on that server. If you use an exist
 
 ### Supabase
 
-You can use Mankai's Supabase project with these connection details:
-
-- **Project URL:** [https://wblemlisleehqgikztlm.supabase.co](https://wblemlisleehqgikztlm.supabase.co)
-- **Publishable key:** `sb_publishable_-Cw5SX-GcpvRd17ikISEMw_Zb4Y5UW1`
-
 :::caution[Free tier availability]
 Mankai's Supabase project runs on the free tier. It may not work and may be paused at any time.
 :::
+
+<SupabaseSyncSetup
+  title="Mankai’s Supabase project"
+  qrAlt="QR code for Mankai’s Supabase sync setup"
+  linkLabel="Open in Mankai"
+>
+
+Scan the code from **Settings → Scan QR Code**. After confirming the configuration, sign in from **Settings → Sync**.
+
+</SupabaseSyncSetup>
+
+For manual setup, use these connection details.
+
+- **Project URL:** [https://wblemlisleehqgikztlm.supabase.co](https://wblemlisleehqgikztlm.supabase.co)
+- **Publishable key:** `sb_publishable_-Cw5SX-GcpvRd17ikISEMw_Zb4Y5UW1`
 
 :::tip[Using your own Supabase project]
 

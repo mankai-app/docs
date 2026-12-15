@@ -4,6 +4,7 @@ description: カスタムサーバーまたは Supabase を使い、対応する
 ---
 
 import DeviceScreenshots from '@/components/DeviceScreenshots.astro'
+import SupabaseSyncSetup from '@/components/SupabaseSyncSetup.astro'
 
 同期は任意の機能です。対応するソースとその設定、共有の接続設定、ブックマーク、読書記録をデバイス間で共有できます。
 
@@ -53,14 +54,24 @@ Mankai Sync では `http://<host>:3000` のようなサーバーのルート URL
 
 ### Supabase
 
-Mankai の Supabase プロジェクトを利用できます。接続情報は次のとおりです。
-
-- **プロジェクト URL：** [https://wblemlisleehqgikztlm.supabase.co](https://wblemlisleehqgikztlm.supabase.co)
-- **公開可能キー：** `sb_publishable_-Cw5SX-GcpvRd17ikISEMw_Zb4Y5UW1`
-
 :::caution[無料プランのプロジェクトの可用性]
 Mankai の Supabase プロジェクトは無料プランを使用しています。正常に動作しない場合があり、いつでも一時停止される可能性があります。
 :::
+
+<SupabaseSyncSetup
+  title="Mankai の Supabase プロジェクト"
+  qrAlt="Mankai の Supabase 同期を設定する QR コード"
+  linkLabel="Mankai で開く"
+>
+
+**設定 → QRコードをスキャン**でコードを読み取ります。設定を確認して適用したら、**設定 → 同期**でログインします。
+
+</SupabaseSyncSetup>
+
+手動で設定する場合は、以下の接続情報を使います。
+
+- **プロジェクト URL：** [https://wblemlisleehqgikztlm.supabase.co](https://wblemlisleehqgikztlm.supabase.co)
+- **公開可能キー：** `sb_publishable_-Cw5SX-GcpvRd17ikISEMw_Zb4Y5UW1`
 
 :::tip[独自の Supabase プロジェクト]
 

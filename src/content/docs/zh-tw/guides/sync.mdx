@@ -4,6 +4,7 @@ description: 設定自訂伺服器或 Supabase 同步，在裝置間共享受支
 ---
 
 import DeviceScreenshots from '@/components/DeviceScreenshots.astro'
+import SupabaseSyncSetup from '@/components/SupabaseSyncSetup.astro'
 
 同步是可選功能，可在裝置間共享受支援的來源及其設定、共用連線、收藏和閱讀進度。
 
@@ -53,14 +54,24 @@ Mankai Sync 使用伺服器的根網址，例如 `http://<host>:3000`。Mankai S
 
 ### Supabase
 
-你可以使用 Mankai 的 Supabase 專案，連線資訊如下：
-
-- **專案網址：** [https://wblemlisleehqgikztlm.supabase.co](https://wblemlisleehqgikztlm.supabase.co)
-- **可發布金鑰：** `sb_publishable_-Cw5SX-GcpvRd17ikISEMw_Zb4Y5UW1`
-
 :::caution[免費方案專案的可用性]
 Mankai 的 Supabase 專案使用免費方案，可能無法正常運作，也可能隨時暫停。
 :::
+
+<SupabaseSyncSetup
+  title="Mankai 的 Supabase 專案"
+  qrAlt="Mankai Supabase 同步設定 QR 碼"
+  linkLabel="在 Mankai 中開啟"
+>
+
+前往**設定 → 掃描 QR 碼**掃描此碼。確認並套用設定後，在**設定 → 同步**中登入。
+
+</SupabaseSyncSetup>
+
+若要手動設定，請使用以下連線資訊。
+
+- **專案網址：** [https://wblemlisleehqgikztlm.supabase.co](https://wblemlisleehqgikztlm.supabase.co)
+- **可發布金鑰：** `sb_publishable_-Cw5SX-GcpvRd17ikISEMw_Zb4Y5UW1`
 
 :::tip[使用自己的 Supabase 專案]
 
