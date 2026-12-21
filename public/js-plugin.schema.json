@@ -234,7 +234,8 @@
       "properties": {
         "key": {
           "type": "string",
-          "description": "Configuration key used by scripts and URL overrides."
+          "pattern": "\\S",
+          "description": "Configuration key. Control keys identify saved values and URL overrides."
         },
         "name": { "type": "string" },
         "description": { "type": ["string", "null"] },
@@ -246,34 +247,240 @@
             "slider",
             "boolean",
             "select",
-            "color"
+            "color",
+            "multiSelect",
+            "editableList",
+            "group",
+            "page"
           ]
         },
         "defaultValue": {
-          "description": "Initial value exposed to scripts through getConfigs()."
+          "description": "Initial control value exposed through getConfigs(). Omit for groups and pages."
         },
-        "options": {
-          "type": ["array", "null"],
-          "description": "Options for a select field.",
-          "items": { "type": "string" }
+        "choices": {
+          "type": ["object", "null"],
+          "required": ["values"],
+          "description": "Choice values and display labels for select and multiSelect controls.",
+          "properties": {
+            "values": { "type": "array", "items": { "type": "string" } },
+            "names": {
+              "type": ["object", "null"],
+              "description": "Display labels keyed by a value in choices.values.",
+              "additionalProperties": { "type": "string" }
+            }
+          }
         },
-        "min": {
-          "type": ["number", "null"],
-          "description": "Minimum slider value."
+        "number": {
+          "type": ["object", "null"],
+          "description": "Bounds and increment for number and slider controls.",
+          "properties": {
+            "min": { "type": ["number", "null"] },
+            "max": { "type": ["number", "null"] },
+            "step": { "type": ["number", "null"] }
+          }
         },
-        "max": {
-          "type": ["number", "null"],
-          "description": "Maximum slider value."
+        "color": {
+          "type": ["object", "null"],
+          "properties": {
+            "supportsOpacity": {
+              "type": ["boolean", "null"],
+              "description": "Enable opacity control in the color picker."
+            }
+          }
         },
-        "step": {
-          "type": ["number", "null"],
-          "description": "Slider increment."
+        "text": {
+          "type": ["object", "null"],
+          "description": "Input options for text and password controls.",
+          "properties": {
+            "placeholder": { "type": ["string", "null"] },
+            "capitalization": {
+              "enum": ["none", "words", "sentences", "characters", null]
+            },
+            "autocorrectionDisabled": { "type": ["boolean", "null"] },
+            "keyboardType": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 12,
+              "description": "Raw UIKeyboardType value."
+            },
+            "returnKeyType": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 12,
+              "description": "Raw UIReturnKeyType value."
+            }
+          }
         },
-        "supportsOpacity": {
-          "type": ["boolean", "null"],
-          "description": "Enable opacity control for a color field."
+        "list": {
+          "type": ["object", "null"],
+          "description": "Input options for an editableList control.",
+          "properties": {
+            "placeholder": { "type": ["string", "null"] },
+            "lineLimit": {
+              "type": ["integer", "null"],
+              "minimum": 1,
+              "description": "Maximum number of entries."
+            }
+          }
+        },
+        "group": {
+          "type": ["object", "null"],
+          "required": ["items"],
+          "properties": {
+            "footer": { "type": ["string", "null"] },
+            "items": {
+              "type": "array",
+              "description": "Controls and pages displayed in this group.",
+              "items": {
+                "allOf": [
+                  { "$ref": "#/definitions/config" },
+                  { "properties": { "type": { "not": { "const": "group" } } } }
+                ]
+              }
+            }
+          }
+        },
+        "page": {
+          "type": ["object", "null"],
+          "required": ["items"],
+          "properties": {
+            "icon": { "$ref": "#/definitions/configPageIcon" },
+            "items": {
+              "type": "array",
+              "description": "Groups displayed on this page.",
+              "items": {
+                "allOf": [
+                  { "$ref": "#/definitions/config" },
+                  { "properties": { "type": { "const": "group" } } }
+                ]
+              }
+            }
+          }
+        },
+        "visibility": {
+          "type": ["object", "null"],
+          "description": "Show this entry only when all specified boolean conditions match.",
+          "properties": {
+            "requiresTrue": { "type": ["string", "null"] },
+            "requiresFalse": { "type": ["string", "null"] }
+          }
+        },
+        "localizations": {
+          "type": ["object", "null"],
+          "description": "Configuration label overrides keyed by language tag.",
+          "additionalProperties": { "$ref": "#/definitions/configLocalization" }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "type": { "enum": ["select", "multiSelect"] } }
+          },
+          "then": {
+            "required": ["choices"],
+            "properties": {
+              "choices": {
+                "type": "object",
+                "properties": {
+                  "values": { "minItems": 1, "uniqueItems": true }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "select" } } },
+          "then": {
+            "properties": { "defaultValue": { "type": ["string", "null"] } }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "multiSelect" } } },
+          "then": {
+            "properties": {
+              "defaultValue": {
+                "type": ["array", "null"],
+                "items": { "type": "string" },
+                "uniqueItems": true
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "editableList" } } },
+          "then": {
+            "properties": {
+              "defaultValue": { "$ref": "#/definitions/optionalStringList" }
+            }
+          },
+          "else": { "properties": { "list": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "group" } } },
+          "then": {
+            "required": ["group"],
+            "properties": {
+              "group": { "type": "object" },
+              "defaultValue": { "type": "null" }
+            }
+          },
+          "else": { "properties": { "group": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "page" } } },
+          "then": {
+            "required": ["page"],
+            "properties": {
+              "name": { "pattern": "\\S" },
+              "page": { "type": "object" },
+              "defaultValue": { "type": "null" }
+            }
+          },
+          "else": { "properties": { "page": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "type": { "enum": ["text", "password"] } } },
+          "else": { "properties": { "text": { "type": "null" } } }
+        }
+      ]
+    },
+    "configPageIcon": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["system"],
+          "not": { "required": ["remote"] },
+          "properties": {
+            "system": {
+              "type": "object",
+              "required": ["name", "color"],
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "color": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["remote"],
+          "not": { "required": ["system"] },
+          "properties": {
+            "remote": {
+              "type": "object",
+              "required": ["url"],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#@\\s]+(/[^?#]*)?$"
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "cooldown": {
       "type": ["object", "null"],
@@ -306,11 +513,6 @@
         },
         "availableCustomSorts": {
           "$ref": "#/definitions/optionalStringList"
-        },
-        "configs": {
-          "type": ["object", "null"],
-          "description": "Translated configuration labels keyed by configuration key.",
-          "additionalProperties": { "$ref": "#/definitions/configLocalization" }
         }
       }
     },
@@ -319,7 +521,9 @@
       "properties": {
         "name": { "type": ["string", "null"] },
         "description": { "type": ["string", "null"] },
-        "options": {
+        "placeholder": { "type": ["string", "null"] },
+        "footer": { "type": ["string", "null"] },
+        "choices": {
           "type": ["object", "null"],
           "description": "Translated labels keyed by original option value.",
           "additionalProperties": { "type": "string" }

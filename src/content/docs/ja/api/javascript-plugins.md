@@ -21,6 +21,8 @@ JavaScript ソースプラグインの作成には、[mankai-app/plugin](https:/
 
 マニフェストは JSON オブジェクトです。デコーダーが必須とするフィールドは `id` だけですが、利用する操作に必要なコールバックスクリプトも用意する必要があります。
 
+JSON エディターで検証や補完を利用するには、マニフェストの最上位に `"$schema": "https://mankai.app/js-plugin.schema.json"` を指定します。
+
 ```ts
 type ScriptName =
   | 'isOnline'
@@ -525,7 +527,7 @@ const simplified = await t2s('繁體轉簡體')
 
 ### `getConfigs()`
 
-マニフェストで宣言された設定の現在値を、配列で返します。呼び出しごとに最新の設定を取得するには、コールバック内で `getConfigs()` を呼び出してください。
+設定項目のキーと現在値を配列で返します。グループやページ内の設定項目も含まれます。グループとページは画面の構成に使います。呼び出しごとに最新の値を取得するには、コールバック内で `getConfigs()` を呼び出してください。
 
 ```ts
 interface ConfigValue {
@@ -566,9 +568,11 @@ if (!token) {
 await removeValue('temporary-value')
 ```
 
+<span id="configuration"></span>
+
 ## 設定
 
-設定項目は次の形式です。
+`configs` で設定項目と画面の構成を宣言します。Mankai は `defaultValue`（省略時は `null`）で設定を初期化し、ソース設定での変更を保存して、現在値を `getConfigs()` から返します。
 
 ```ts
 interface Config {
@@ -576,61 +580,64 @@ interface Config {
   name: string
   description?: string
   type:
-    'text' | 'password' | 'number' | 'slider' | 'boolean' | 'select' | 'color'
-  defaultValue: unknown
-  options?: string[]
-  min?: number
-  max?: number
-  step?: number
-  supportsOpacity?: boolean
+    | 'text'
+    | 'password'
+    | 'number'
+    | 'slider'
+    | 'boolean'
+    | 'select'
+    | 'color'
+    | 'multiSelect'
+    | 'editableList'
+    | 'group'
+    | 'page'
+  defaultValue?: unknown
+  choices?: { values: string[]; names?: Record<string, string> }
+  number?: { min?: number; max?: number; step?: number }
+  color?: { supportsOpacity?: boolean }
+  text?: {
+    placeholder?: string
+    capitalization?: 'none' | 'words' | 'sentences' | 'characters'
+    autocorrectionDisabled?: boolean
+    keyboardType?: number
+    returnKeyType?: number
+  }
+  list?: { placeholder?: string; lineLimit?: number }
+  group?: { footer?: string; items: Config[] }
+  page?: { icon?: PageIcon; items: Config[] }
+  visibility?: { requiresTrue?: string; requiresFalse?: string }
+  localizations?: Record<string, ConfigLocalization>
 }
+
+type PageIcon =
+  { system: { name: string; color: string } } | { remote: { url: string } }
 ```
 
-設定名、説明、選択肢ラベルの翻訳については、[設定のローカライズ](/ja/api/localizations/#configuration-localizations)を参照してください。
+### 設定項目
 
-:::note[色の不透明度]
+| 型                 | 値           | オプション                                                                                                                                                                 |
+| :----------------- | :----------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`、`password` | 文字列       | `text` でプレースホルダー、自動大文字入力、自動修正、キーボードの動作を指定します。                                                                                        |
+| `number`、`slider` | 数値         | `number` で `min`、`max`、`step` を指定します。スライダーの既定の範囲は `0` ～ `1`、刻み幅は `1` です。                                                                    |
+| `boolean`          | 真偽値       | オンとオフを切り替えます。                                                                                                                                                 |
+| `select`           | 文字列       | `choices.values` から 1 つの値を選びます。                                                                                                                                 |
+| `multiSelect`      | 文字列の配列 | `choices.values` から重複なしで 0 個以上の値を選びます。                                                                                                                   |
+| `editableList`     | 文字列の配列 | `list.placeholder` は新しい項目の入力欄に表示されます。`list.lineLimit` は `defaultValue` を含む項目数の上限です。                                                         |
+| `color`            | 文字列       | sRGB の 16 進数カラーです。通常は大文字の `#RRGGBB` で保存され、`color.supportsOpacity` が `true` の場合は `#RRGGBBAA` で保存されます。入力時の先頭の `#` は省略できます。 |
 
-`color` 型の設定には、sRGB の 16 進数文字列を使用します。既定では不透明な色を選択し、`"#F2E4C9"` のような大文字の `#RRGGBB` 形式で保存します。`supportsOpacity` を `true` にすると不透明度を調整できるようになり、`#RRGGBBAA` 形式で保存します。入力時の先頭の `#` は省略できます。
+`select` と `multiSelect` の `choices.values` には、重複しない文字列を 1 つ以上指定します。`choices.names` で各値の表示名を指定できます。既定値には宣言済みの値を使います。`list.lineLimit` を指定する場合は正の整数にします。`text.keyboardType` と `text.returnKeyType` には `UIKeyboardType` と `UIReturnKeyType` の `0` ～ `12` の整数値を指定します。
 
-:::
+### 画面構成と表示条件
 
-`options` は `select` の設定で使います。`min`、`max`、`step` は `slider` の範囲と刻み幅を設定します。アプリは各設定を `defaultValue` で初期化し、ソース設定で行った変更を保存して、現在値を `getConfigs()` から公開します。
+各項目には空白だけではない `key` と、文字列の `name` が必要です。設定全体でキーが重複しないようにします。`group` には設定項目とページを配置できます。見出しを省くには `name` に空文字列を指定します。`group.footer` は各項目の下に表示されます。`page` には空白だけではない名前が必要で、グループのみを配置できます。アイコンには SF Symbols の名前と 16 進数の背景色、または認証情報、クエリ、フラグメントを含まない画像の絶対 HTTP(S) URL を指定できます。グループとページでは `defaultValue` を省略します。
 
-例を示します。
+各項目の `visibility.requiresTrue` や `visibility.requiresFalse` に真偽値の設定キーを指定できます。両方を指定する場合は異なるキーを使い、両方の条件が成立したときに表示されます。非表示になった設定項目の値は保持されます。
 
-```json
-{
-  "configs": [
-    {
-      "key": "language",
-      "name": "Language",
-      "description": "Language used when requesting titles.",
-      "type": "select",
-      "defaultValue": "en",
-      "options": ["en", "zh-Hans", "zh-Hant"]
-    },
-    {
-      "key": "imageQuality",
-      "name": "Image quality",
-      "type": "slider",
-      "defaultValue": 80,
-      "min": 10,
-      "max": 100,
-      "step": 5
-    },
-    {
-      "key": "includeMature",
-      "name": "Include mature content",
-      "type": "boolean",
-      "defaultValue": false
-    }
-  ]
-}
-```
+ラベルを翻訳するには、各項目に `localizations` を追加します。[設定のローカライズ](/ja/api/localizations/#configuration-localizations)を参照してください。
 
 :::note[URL による設定の上書き]
 
-URL からプラグインをインポートする場合、設定のキーと一致するクエリパラメーターが、宣言された既定値を上書きします。値は `type` に応じて解析されます。真偽値は `true` と `1` を認識し、数値とスライダーは整数または小数として解析します。`text`、`password`、`select`、`color` の値は、前後の空白を取り除いた文字列のまま扱います。
+URL からプラグインをインポートするときは、キーが一致するクエリパラメーターで、グループやページ内の設定項目も含めて既定値を上書きできます。値の前後の空白は取り除かれます。真偽値では `true`（大文字・小文字を区別しない）と `1` が真になります。数値とスライダーは整数または小数として解析され、解析できない値は文字列のままです。`multiSelect` と `editableList` には JSON の文字列配列をパーセントエンコードして渡します。配列として解析できない空でない値は 1 要素の配列になり、空の値は `[]` になります。テキスト、パスワード、単一選択、色は文字列のままです。
 
 :::
 

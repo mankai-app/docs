@@ -29,7 +29,6 @@ interface PluginLocalization {
   homePage?: string
   availableCustomGenres?: string[]
   availableCustomSorts?: string[]
-  configs?: Record<string, ConfigLocalization>
 }
 ```
 
@@ -37,7 +36,7 @@ interface PluginLocalization {
 
 对于 JavaScript 插件和 Mankai 兼容来源，本地化的 `availableCustomSorts` 会替换整个基础自定义排序列表，支持编辑器的来源也适用。将其设为 `[]` 可隐藏该语言下的自定义排序选项。Mankai 在获取列表和搜索时会将选中的字符串作为 `customSort` 传递，因此请支持所有已提供的排序列表中的字符串。
 
-JavaScript 插件和远程图片处理器可使用 [`configs`](#configuration-localizations) 翻译配置标签。Mankai 兼容来源使用应用内置的登录字段。
+JavaScript 插件和远程图片处理器可在[各配置项](#configuration-localizations)中翻译标签。Mankai 兼容来源使用应用内置的登录字段。
 
 <span id="remote-image-processor-localizations"></span>
 
@@ -51,7 +50,6 @@ interface RemoteLocalization {
   description?: string
   authors?: string[]
   repository?: string
-  configs?: Record<string, ConfigLocalization>
 }
 ```
 
@@ -59,13 +57,17 @@ interface RemoteLocalization {
 
 ## 配置本地化
 
-在各语言条目中，`configs` 按基础配置项的 `key` 提供翻译后的 `name`、`description` 和 `select` 选项标签。`options` 以原始选项值为键。省略的标签使用基础配置。Mankai 保存原始键和值，并通过 `getConfigs()` 或 `/process` 请求传递。
+在 JavaScript 插件或远程图片处理器中，为需要翻译的配置项添加 `localizations`。其键为语言标签，遵循[语言匹配规则](#language-matching)。嵌套的控件、组和页面可以分别定义翻译。
+
+通过 `placeholder` 翻译 `text`、`password` 和 `editableList` 控件的占位文本，通过 `footer` 翻译组的脚注。对于 `select` 和 `multiSelect`，在 `choices` 中以 `choices.values` 的原始值为键，填写翻译后的标签。某个选项缺少翻译时，使用其基础显示标签。若未设置显示标签，则显示原始值。`getConfigs()` 和 `/process` 请求会使用原始键和值。
 
 ```ts
 interface ConfigLocalization {
   name?: string
   description?: string
-  options?: Record<string, string>
+  placeholder?: string
+  footer?: string
+  choices?: Record<string, string>
 }
 ```
 

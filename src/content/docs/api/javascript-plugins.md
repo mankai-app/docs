@@ -21,6 +21,8 @@ Install only plugins you trust: a plugin can make network requests and execute a
 
 The manifest is a JSON object. The decoder requires only the `id` field. You must also supply callback scripts for the operations your plugin supports.
 
+For validation and autocomplete in JSON editors, set `"$schema": "https://mankai.app/js-plugin.schema.json"` at the top level of the manifest.
+
 ```ts
 type ScriptName =
   | 'isOnline'
@@ -521,7 +523,7 @@ const simplified = await t2s('繁體轉簡體')
 
 ### `getConfigs()`
 
-Returns an array of current values for the configuration fields declared in the manifest. Call `getConfigs()` inside your callback to read current settings on every invocation.
+Returns an array of current values keyed by control key, including controls nested in groups and pages. Groups and pages are layout entries. Call `getConfigs()` inside your callback to read current settings on every invocation.
 
 ```ts
 interface ConfigValue {
@@ -562,7 +564,7 @@ await removeValue('temporary-value')
 
 ## Configuration
 
-A configuration entry has this shape:
+Use `configs` to declare setting controls and their layout. Mankai initializes controls from `defaultValue` (`null` when omitted), saves changes made in source settings, and exposes the current values through `getConfigs()`.
 
 ```ts
 interface Config {
@@ -570,61 +572,64 @@ interface Config {
   name: string
   description?: string
   type:
-    'text' | 'password' | 'number' | 'slider' | 'boolean' | 'select' | 'color'
-  defaultValue: unknown
-  options?: string[]
-  min?: number
-  max?: number
-  step?: number
-  supportsOpacity?: boolean
+    | 'text'
+    | 'password'
+    | 'number'
+    | 'slider'
+    | 'boolean'
+    | 'select'
+    | 'color'
+    | 'multiSelect'
+    | 'editableList'
+    | 'group'
+    | 'page'
+  defaultValue?: unknown
+  choices?: { values: string[]; names?: Record<string, string> }
+  number?: { min?: number; max?: number; step?: number }
+  color?: { supportsOpacity?: boolean }
+  text?: {
+    placeholder?: string
+    capitalization?: 'none' | 'words' | 'sentences' | 'characters'
+    autocorrectionDisabled?: boolean
+    keyboardType?: number
+    returnKeyType?: number
+  }
+  list?: { placeholder?: string; lineLimit?: number }
+  group?: { footer?: string; items: Config[] }
+  page?: { icon?: PageIcon; items: Config[] }
+  visibility?: { requiresTrue?: string; requiresFalse?: string }
+  localizations?: Record<string, ConfigLocalization>
 }
+
+type PageIcon =
+  { system: { name: string; color: string } } | { remote: { url: string } }
 ```
 
-To translate names, descriptions, and option labels, see [Configuration localizations](/api/localizations/#configuration-localizations).
+### Controls
 
-:::note[Color opacity]
+| Type               | Value            | Options                                                                                                                                                         |
+| :----------------- | :--------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`, `password` | String           | `text` sets the placeholder, capitalization, autocorrection, and keyboard behavior.                                                                             |
+| `number`, `slider` | Number           | `number` sets `min`, `max`, and `step`. Sliders default to a range of `0` to `1` and a step of `1`.                                                             |
+| `boolean`          | Boolean          | A toggle.                                                                                                                                                       |
+| `select`           | String           | One value from `choices.values`.                                                                                                                                |
+| `multiSelect`      | Array of strings | Zero or more distinct values from `choices.values`.                                                                                                             |
+| `editableList`     | Array of strings | `list.placeholder` labels the input for a new entry. `list.lineLimit` caps the number of entries, including in `defaultValue`.                                  |
+| `color`            | String           | An sRGB hex color. The picker saves uppercase `#RRGGBB` by default or `#RRGGBBAA` when `color.supportsOpacity` is `true`. The leading `#` is optional on input. |
 
-`color` configuration fields use sRGB hex strings. By default, the picker is opaque and saves uppercase `#RRGGBB` values such as `"#F2E4C9"`. Set `supportsOpacity` to `true` to enable the opacity control and save `#RRGGBBAA` values. The leading `#` is optional on input.
+For `select` and `multiSelect`, supply a nonempty list of distinct strings in `choices.values`. Use `choices.names` to map those strings to display labels. Select defaults must use declared values. `list.lineLimit` must be a positive integer when supplied. `text.keyboardType` and `text.returnKeyType` take raw `UIKeyboardType` and `UIReturnKeyType` values from `0` to `12`.
 
-:::
+### Layout and visibility
 
-`options` is used for `select` fields. `min`, `max`, and `step` configure the range and increment for `slider` fields. The app initializes each configuration field with `defaultValue`, persists changes made in source settings, and exposes the current values through `getConfigs()`.
+Every entry needs a nonblank `key` and a `name` string. Use unique keys across the configuration tree. A `group` can contain controls and pages. Use an empty `name` for a group with no heading, and `group.footer` for text below its items. A `page` needs a nonblank name and can contain only groups. Its optional icon can use an SF Symbol and hex background color, or an absolute HTTP(S) image URL without credentials, a query, or a fragment. Omit `defaultValue` for groups and pages.
 
-Example:
+Any entry can use `visibility.requiresTrue` or `visibility.requiresFalse` to refer to a boolean control by key. If both are set, use different keys and satisfy both conditions. Visibility affects the settings UI. Hidden controls keep their values.
 
-```json
-{
-  "configs": [
-    {
-      "key": "language",
-      "name": "Language",
-      "description": "Language used when requesting titles.",
-      "type": "select",
-      "defaultValue": "en",
-      "options": ["en", "zh-Hans", "zh-Hant"]
-    },
-    {
-      "key": "imageQuality",
-      "name": "Image quality",
-      "type": "slider",
-      "defaultValue": 80,
-      "min": 10,
-      "max": 100,
-      "step": 5
-    },
-    {
-      "key": "includeMature",
-      "name": "Include mature content",
-      "type": "boolean",
-      "defaultValue": false
-    }
-  ]
-}
-```
+Add `localizations` to an individual entry to translate its labels. See [Configuration localizations](/api/localizations/#configuration-localizations).
 
 :::note[URL configuration overrides]
 
-When a plugin is imported from a URL, matching query parameters override the declared defaults. Values are parsed according to `type`: booleans recognize `true` and `1`, numbers and sliders parse as integers or decimals, and text/password/select/color values remain strings after surrounding whitespace is trimmed.
+When a plugin is imported from a URL, matching query parameters override control defaults, including for nested controls. Values are trimmed. Booleans recognize `true` (case-insensitive) and `1` as true. Numbers and sliders parse integers or decimals and keep unrecognized values as strings. For `multiSelect` and `editableList`, pass a percent-encoded JSON string array. A nonempty value that fails array parsing becomes a single entry, and an empty value becomes `[]`. Text, passwords, single selections, and colors remain strings.
 
 :::
 

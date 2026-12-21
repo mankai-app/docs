@@ -46,63 +46,9 @@ interface ImageProcessorInfo {
   configs?: Config[] // Default: []
   localizations?: Record<string, RemoteLocalization>
 }
-
-type ConfigType =
-  'text' | 'password' | 'number' | 'slider' | 'boolean' | 'select' | 'color'
-
-interface Config {
-  key: string // Unique within this processor
-  name: string // User-facing label or localization key
-  description?: string
-  type: ConfigType
-  defaultValue: string | number | boolean
-  options?: string[] // Used by "select"
-  min?: number // Used by "slider"
-  max?: number // Used by "slider"
-  step?: number // Used by "slider"
-  supportsOpacity?: boolean // Used by "color", defaults to false
-}
 ```
 
-使用 `localizations` 按应用语言翻译处理器元数据和配置标签。参阅[远程图片处理器本地化](/zh-cn/api/localizations/#remote-image-processor-localizations)。
-
-:::note[颜色不透明度]
-
-`color` 配置使用 sRGB 十六进制字符串。默认情况下，颜色选择器不支持透明度，并保存大写的 `#RRGGBB` 值，例如 `"#F2E4C9"`。将 `supportsOpacity` 设为 `true` 可启用不透明度控制并保存 `#RRGGBBAA` 值。输入时可以省略开头的 `#`。
-
-:::
-
-示例：
-
-```json
-{
-  "id": "com.example.manga-denoise",
-  "name": "Manga Denoise",
-  "version": "1.0.0",
-  "description": "Removes scan noise while preserving line art.",
-  "authors": ["Example Lab"],
-  "repository": "https://example.com/manga-denoise",
-  "authenticationEnabled": false,
-  "configs": [
-    {
-      "key": "strength",
-      "name": "Strength",
-      "description": "Higher values remove more noise.",
-      "type": "slider",
-      "defaultValue": 0.5,
-      "min": 0,
-      "max": 1,
-      "step": 0.1
-    },
-    {
-      "key": "preserveText",
-      "name": "Preserve text",
-      "type": "boolean",
-      "defaultValue": true
-    }
-  ]
-}
-```
+`configs` 使用通用[配置格式](/zh-cn/api/javascript-plugins/#configuration)，支持嵌套的组和页面、显示条件及逐项翻译。控件键在整个处理器内应保持唯一。元数据的翻译方式请参阅[远程图片处理器本地化](/zh-cn/api/localizations/#remote-image-processor-localizations)。
 
 <span id="image-processing"></span>
 
@@ -115,27 +61,18 @@ interface Config {
 | 部分      | 内容类型           | 值                                      |
 | :-------- | :----------------- | :-------------------------------------- |
 | `image`   | `image/png`        | 当前处理流水线中的图片，以 PNG 文件提供 |
-| `configs` | `application/json` | 服务器定义的所有配置项的当前值          |
+| `configs` | `application/json` | 服务器定义的控件的覆盖值                |
 | `context` | `application/json` | 阅读器显示尺寸，以逻辑点为单位          |
 
-`configs` 使用与 JavaScript 插件配置 API 相同的键值结构。
+`configs` 是一个扁平数组，包含用户修改的控件值，以及添加处理器时通过匹配的查询参数指定的值。缺少某个键时，请使用元数据中的 `defaultValue`。组和页面内的控件也会使用自己的键。`multiSelect` 和 `editableList` 的值是字符串数组。
 
 ```ts
 interface ConfigValue {
   key: string
-  value: string | number | boolean
+  value: string | number | boolean | string[]
 }
 
 type ConfigValues = ConfigValue[]
-```
-
-`configs` 部分的示例：
-
-```json
-[
-  { "key": "strength", "value": 0.8 },
-  { "key": "preserveText", "value": true }
-]
 ```
 
 `context` 部分采用以下结构。

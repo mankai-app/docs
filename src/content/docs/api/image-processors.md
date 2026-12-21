@@ -44,63 +44,9 @@ interface ImageProcessorInfo {
   configs?: Config[] // Default: []
   localizations?: Record<string, RemoteLocalization>
 }
-
-type ConfigType =
-  'text' | 'password' | 'number' | 'slider' | 'boolean' | 'select' | 'color'
-
-interface Config {
-  key: string // Unique within this processor
-  name: string // User-facing label or localization key
-  description?: string
-  type: ConfigType
-  defaultValue: string | number | boolean
-  options?: string[] // Used by "select"
-  min?: number // Used by "slider"
-  max?: number // Used by "slider"
-  step?: number // Used by "slider"
-  supportsOpacity?: boolean // Used by "color", defaults to false
-}
 ```
 
-Use `localizations` to translate processor metadata and configuration labels for the app language. See [Remote image processor localizations](/api/localizations/#remote-image-processor-localizations).
-
-:::note[Color opacity]
-
-`color` configuration fields use sRGB hex strings. By default, the picker is opaque and saves uppercase `#RRGGBB` values such as `"#F2E4C9"`. Set `supportsOpacity` to `true` to enable the opacity control and save `#RRGGBBAA` values. The leading `#` is optional on input.
-
-:::
-
-Example:
-
-```json
-{
-  "id": "com.example.manga-denoise",
-  "name": "Manga Denoise",
-  "version": "1.0.0",
-  "description": "Removes scan noise while preserving line art.",
-  "authors": ["Example Lab"],
-  "repository": "https://example.com/manga-denoise",
-  "authenticationEnabled": false,
-  "configs": [
-    {
-      "key": "strength",
-      "name": "Strength",
-      "description": "Higher values remove more noise.",
-      "type": "slider",
-      "defaultValue": 0.5,
-      "min": 0,
-      "max": 1,
-      "step": 0.1
-    },
-    {
-      "key": "preserveText",
-      "name": "Preserve text",
-      "type": "boolean",
-      "defaultValue": true
-    }
-  ]
-}
-```
+`configs` uses the shared [configuration format](/api/javascript-plugins/#configuration), including nested groups and pages, visibility rules, and per-field translations. Keep control keys unique across the processor. For processor metadata, see [Remote image processor localizations](/api/localizations/#remote-image-processor-localizations).
 
 ## Image processing
 
@@ -108,30 +54,21 @@ Example:
 
 The request uses `multipart/form-data` so the image remains binary. It contains exactly these named parts:
 
-| Part      | Content type       | Value                                           |
-| :-------- | :----------------- | :---------------------------------------------- |
-| `image`   | `image/png`        | The current pipeline image as a PNG file        |
-| `configs` | `application/json` | All current server-defined configuration values |
-| `context` | `application/json` | The reader display size in logical points       |
+| Part      | Content type       | Value                                        |
+| :-------- | :----------------- | :------------------------------------------- |
+| `image`   | `image/png`        | The current pipeline image as a PNG file     |
+| `configs` | `application/json` | Stored overrides for server-defined controls |
+| `context` | `application/json` | The reader display size in logical points    |
 
-`configs` uses the same key/value shape as the JavaScript plugin configuration API:
+`configs` is a flat array of control values set by the user or supplied as matching query parameters when adding the processor. Use the `defaultValue` from your metadata for any missing key. Nested controls use their own keys in this array. Values for `multiSelect` and `editableList` are string arrays.
 
 ```ts
 interface ConfigValue {
   key: string
-  value: string | number | boolean
+  value: string | number | boolean | string[]
 }
 
 type ConfigValues = ConfigValue[]
-```
-
-Example `configs` part:
-
-```json
-[
-  { "key": "strength", "value": 0.8 },
-  { "key": "preserveText", "value": true }
-]
 ```
 
 The `context` part has this shape:

@@ -29,7 +29,6 @@ interface PluginLocalization {
   homePage?: string
   availableCustomGenres?: string[]
   availableCustomSorts?: string[]
-  configs?: Record<string, ConfigLocalization>
 }
 ```
 
@@ -37,7 +36,7 @@ JavaScript プラグインと読み取り専用の Mankai 互換ソースでは�
 
 JavaScript プラグインと Mankai 互換ソースでは、ローカライズされた `availableCustomSorts` が元のカスタム並び替え候補をすべて置き換えます。エディター対応ソースでも利用できます。その言語でカスタム並び替えの候補を表示しない場合は `[]` を指定します。Mankai は一覧取得や検索で選択された文字列を `customSort` として渡すため、公開するすべての候補リストの文字列を受け付けてください。
 
-JavaScript プラグインとリモート画像処理サービスでは、[`configs`](#configuration-localizations) で設定のラベルを翻訳できます。Mankai 互換ソースでは、アプリに組み込まれたログイン欄を使用します。
+JavaScript プラグインとリモート画像処理サービスでは、[設定項目ごと](#configuration-localizations)にラベルを翻訳できます。Mankai 互換ソースでは、アプリに組み込まれたログイン欄を使用します。
 
 <span id="remote-image-processor-localizations"></span>
 
@@ -51,7 +50,6 @@ interface RemoteLocalization {
   description?: string
   authors?: string[]
   repository?: string
-  configs?: Record<string, ConfigLocalization>
 }
 ```
 
@@ -59,13 +57,17 @@ interface RemoteLocalization {
 
 ## 設定のローカライズ
 
-各言語のエントリー内の `configs` では、元の設定の `key` ごとに、翻訳した `name`、`description`、`select` の選択肢ラベルを指定します。`options` のキーには元の選択肢の値を使います。省略したラベルには元の設定を使います。Mankai は元のキーと値を保存し、`getConfigs()` の戻り値や `/process` リクエストで渡します。
+JavaScript プラグインやリモート画像処理サービスでは、翻訳する設定項目に `localizations` を追加します。キーには[言語の照合規則](#language-matching)に従った言語タグを使います。グループやページの内側にある項目も、個別に翻訳できます。
+
+`text`、`password`、`editableList` のプレースホルダーには `placeholder` を、グループのフッターには `footer` を使います。`select` と `multiSelect` では、`choices` に `choices.values` の元の値をキーとして翻訳したラベルを指定します。翻訳を省略すると元の表示名が使われ、表示名を指定していない場合は元の値が表示されます。`getConfigs()` と `/process` リクエストでは、元のキーと値が使われます。
 
 ```ts
 interface ConfigLocalization {
   name?: string
   description?: string
-  options?: Record<string, string>
+  placeholder?: string
+  footer?: string
+  choices?: Record<string, string>
 }
 ```
 

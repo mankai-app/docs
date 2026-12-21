@@ -27,7 +27,6 @@ interface PluginLocalization {
   homePage?: string
   availableCustomGenres?: string[]
   availableCustomSorts?: string[]
-  configs?: Record<string, ConfigLocalization>
 }
 ```
 
@@ -35,7 +34,7 @@ In JavaScript plugins and read-only Mankai Compatible sources, a localized `avai
 
 A localized `availableCustomSorts` replaces the entire base list of custom sorts for JavaScript plugins and Mankai Compatible sources, including editor-enabled sources. Use `[]` to hide custom sort options for that language. Mankai sends the selected string as `customSort` in list and search calls. Accept the strings from every sort list you publish.
 
-JavaScript plugins and remote image processors can translate configuration labels with [`configs`](#configuration-localizations). Mankai Compatible sources use the app’s built-in sign-in fields.
+JavaScript plugins and remote image processors can translate labels in [each configuration entry](#configuration-localizations). Mankai Compatible sources use the app’s built-in sign-in fields.
 
 ## Remote image processor localizations
 
@@ -47,19 +46,22 @@ interface RemoteLocalization {
   description?: string
   authors?: string[]
   repository?: string
-  configs?: Record<string, ConfigLocalization>
 }
 ```
 
 ## Configuration localizations
 
-Within a language entry, `configs` maps each base configuration `key` to its translated `name`, `description`, and `select` option labels. For `options`, use each original option value as the key. Omitted labels use the base configuration. Mankai saves and sends the original keys and values through `getConfigs()` or the `/process` request.
+For a JavaScript plugin or remote image processor, add `localizations` to each configuration entry you want to translate. Its keys are language tags and follow the [language matching rules](#language-matching). Nested controls, groups, and pages can each define their own translations.
+
+Use `placeholder` for `text`, `password`, and `editableList` controls, and `footer` for a group's footer. Use `choices` to map original `choices.values` to translated labels for `select` and `multiSelect`. An option without a translation uses its base display label, or its original value if no display label was set. Mankai keeps the original keys and values in `getConfigs()` and `/process` requests.
 
 ```ts
 interface ConfigLocalization {
   name?: string
   description?: string
-  options?: Record<string, string>
+  placeholder?: string
+  footer?: string
+  choices?: Record<string, string>
 }
 ```
 

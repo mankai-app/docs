@@ -29,7 +29,6 @@ interface PluginLocalization {
   homePage?: string
   availableCustomGenres?: string[]
   availableCustomSorts?: string[]
-  configs?: Record<string, ConfigLocalization>
 }
 ```
 
@@ -37,7 +36,7 @@ interface PluginLocalization {
 
 對於 JavaScript 外掛模組和 Mankai 相容來源，本地化的 `availableCustomSorts` 會取代整份基礎自訂排序清單，支援編輯器的來源也適用。將其設為 `[]` 可隱藏該語言下的自訂排序選項。Mankai 在取得清單和搜尋時會將選取的字串當作 `customSort` 傳遞，因此請支援所有已提供的排序清單中的字串。
 
-JavaScript 外掛模組和遠端圖片處理器可使用 [`configs`](#configuration-localizations) 翻譯設定標籤。Mankai 相容來源使用應用程式內建的登入欄位。
+JavaScript 外掛模組和遠端圖片處理器可在[各設定項目](#configuration-localizations)中翻譯標籤。Mankai 相容來源使用應用程式內建的登入欄位。
 
 <span id="remote-image-processor-localizations"></span>
 
@@ -51,7 +50,6 @@ interface RemoteLocalization {
   description?: string
   authors?: string[]
   repository?: string
-  configs?: Record<string, ConfigLocalization>
 }
 ```
 
@@ -59,13 +57,17 @@ interface RemoteLocalization {
 
 ## 設定本地化
 
-在各語言項目中，`configs` 依基礎設定項目的 `key` 提供翻譯後的 `name`、`description` 和 `select` 選項標籤。`options` 以原始選項值為鍵。省略的標籤會使用基礎設定。Mankai 儲存原始的鍵和值，並透過 `getConfigs()` 或 `/process` 請求傳遞。
+在 JavaScript 外掛模組或遠端圖片處理器中，為需要翻譯的設定項目加入 `localizations`。其鍵為語言標籤，遵循[語言比對規則](#language-matching)。巢狀控制項、群組和頁面可以各自定義翻譯。
+
+使用 `placeholder` 翻譯 `text`、`password` 和 `editableList` 控制項的預留位置文字，使用 `footer` 翻譯群組的頁尾。對於 `select` 和 `multiSelect`，在 `choices` 中以 `choices.values` 的原始值為鍵，填寫翻譯後的標籤。某個選項缺少翻譯時，會使用其基礎顯示標籤。若未設定顯示標籤，則會顯示原始值。`getConfigs()` 和 `/process` 請求會使用原始鍵和值。
 
 ```ts
 interface ConfigLocalization {
   name?: string
   description?: string
-  options?: Record<string, string>
+  placeholder?: string
+  footer?: string
+  choices?: Record<string, string>
 }
 ```
 

@@ -21,6 +21,8 @@ JavaScript 插件是只读内容源。Mankai 从网址或粘贴的 JSON 加载�
 
 清单是一个 JSON 对象。解码器只要求提供 `id` 字段，但仍需提供实际使用的操作所要求的回调脚本。
 
+如需在 JSON 编辑器中启用验证和自动补全，请在清单顶层设置 `"$schema": "https://mankai.app/js-plugin.schema.json"`。
+
 ```ts
 type ScriptName =
   | 'isOnline'
@@ -543,7 +545,7 @@ const simplified = await t2s('繁體轉簡體')
 
 ### `getConfigs()`
 
-以数组形式返回清单所声明的配置项的当前值。请在回调函数中调用 `getConfigs()`，以便每次调用时读取最新设置。
+以数组形式返回各配置控件的键和当前值，包括组和页面内的控件。组和页面用于组织界面。请在回调函数中调用 `getConfigs()`，以便每次调用时读取最新设置。
 
 ```ts
 interface ConfigValue {
@@ -588,7 +590,7 @@ await removeValue('temporary-value')
 
 ## 配置
 
-配置项采用以下结构。
+通过 `configs` 声明配置控件及其布局。Mankai 使用 `defaultValue`（省略时为 `null`）初始化控件，保存用户在来源设置中的修改，并通过 `getConfigs()` 提供当前值。
 
 ```ts
 interface Config {
@@ -596,65 +598,66 @@ interface Config {
   name: string
   description?: string
   type:
-    'text' | 'password' | 'number' | 'slider' | 'boolean' | 'select' | 'color'
-  defaultValue: unknown
-  options?: string[]
-  min?: number
-  max?: number
-  step?: number
-  supportsOpacity?: boolean
+    | 'text'
+    | 'password'
+    | 'number'
+    | 'slider'
+    | 'boolean'
+    | 'select'
+    | 'color'
+    | 'multiSelect'
+    | 'editableList'
+    | 'group'
+    | 'page'
+  defaultValue?: unknown
+  choices?: { values: string[]; names?: Record<string, string> }
+  number?: { min?: number; max?: number; step?: number }
+  color?: { supportsOpacity?: boolean }
+  text?: {
+    placeholder?: string
+    capitalization?: 'none' | 'words' | 'sentences' | 'characters'
+    autocorrectionDisabled?: boolean
+    keyboardType?: number
+    returnKeyType?: number
+  }
+  list?: { placeholder?: string; lineLimit?: number }
+  group?: { footer?: string; items: Config[] }
+  page?: { icon?: PageIcon; items: Config[] }
+  visibility?: { requiresTrue?: string; requiresFalse?: string }
+  localizations?: Record<string, ConfigLocalization>
 }
+
+type PageIcon =
+  { system: { name: string; color: string } } | { remote: { url: string } }
 ```
 
-如需翻译配置名称、说明和选项标签，请参阅[配置本地化](/zh-cn/api/localizations/#configuration-localizations)。
+### 配置控件
 
-:::note[颜色不透明度]
+| 类型               | 值         | 选项                                                                                                                                                 |
+| :----------------- | :--------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`、`password` | 字符串     | `text` 设置占位文本、自动大写、自动纠正和键盘行为。                                                                                                  |
+| `number`、`slider` | 数字       | `number` 设置 `min`、`max` 和 `step`。滑块的默认范围为 `0` 到 `1`，默认步长为 `1`。                                                                  |
+| `boolean`          | 布尔值     | 开关。                                                                                                                                               |
+| `select`           | 字符串     | 从 `choices.values` 中选择一个值。                                                                                                                   |
+| `multiSelect`      | 字符串数组 | 从 `choices.values` 中选择零个或多个不同的值。                                                                                                       |
+| `editableList`     | 字符串数组 | `list.placeholder` 为添加条目的输入框提供占位文本。`list.lineLimit` 限制条目数量，也适用于 `defaultValue`。                                          |
+| `color`            | 字符串     | sRGB 十六进制颜色。颜色选择器默认保存大写的 `#RRGGBB`。将 `color.supportsOpacity` 设为 `true` 后，保存格式为 `#RRGGBBAA`。输入时可以省略开头的 `#`。 |
 
-`color` 配置使用 sRGB 十六进制字符串。默认情况下，颜色选择器不支持透明度，并保存大写的 `#RRGGBB` 值，例如 `"#F2E4C9"`。将 `supportsOpacity` 设为 `true` 可启用不透明度控制并保存 `#RRGGBBAA` 值。输入时可以省略开头的 `#`。
+`select` 和 `multiSelect` 的 `choices.values` 必须包含至少一个字符串，且值不能重复。可通过 `choices.names` 为各值指定显示标签。默认值必须取自已声明的选项。指定 `list.lineLimit` 时须使用正整数。`text.keyboardType` 和 `text.returnKeyType` 分别使用 `UIKeyboardType` 和 `UIReturnKeyType` 的 `0` 到 `12` 的整数值。
 
-:::
+### 布局和显示条件
 
-`options` 用于 `select` 配置。`min`、`max` 和 `step` 指定 `slider` 配置的范围和步长。应用使用 `defaultValue` 初始化每个配置项，持久保存用户在来源设置中的修改，并通过 `getConfigs()` 提供当前值。
+每个条目都需要非空白的 `key` 和字符串 `name`。整个配置树中的键应唯一。`group` 可以包含控件和页面。若不需要组标题，可将 `name` 设为空字符串。`group.footer` 显示在组内条目的下方。`page` 需要非空白名称，且只能包含组。页面图标可使用 SF Symbols 符号和十六进制背景色，也可使用不含凭据、查询字符串和片段的绝对 HTTP(S) 图片 URL。组和页面应省略 `defaultValue`。
 
-示例：
+任何条目都可以通过 `visibility.requiresTrue` 或 `visibility.requiresFalse` 引用布尔控件的键。同时指定两项时，须使用不同的键，且两个条件均满足时才显示该条目。隐藏的控件会保留当前值。
 
-```json
-{
-  "configs": [
-    {
-      "key": "language",
-      "name": "Language",
-      "description": "Language used when requesting titles.",
-      "type": "select",
-      "defaultValue": "en",
-      "options": ["en", "zh-Hans", "zh-Hant"]
-    },
-    {
-      "key": "imageQuality",
-      "name": "Image quality",
-      "type": "slider",
-      "defaultValue": 80,
-      "min": 10,
-      "max": 100,
-      "step": 5
-    },
-    {
-      "key": "includeMature",
-      "name": "Include mature content",
-      "type": "boolean",
-      "defaultValue": false
-    }
-  ]
-}
-```
+在各条目内添加 `localizations` 即可翻译标签。请参阅[配置本地化](/zh-cn/api/localizations/#configuration-localizations)。
 
-:::note[网址配置覆盖]
+:::note[通过 URL 覆盖配置]
 
-从网址导入插件时，匹配的查询参数会覆盖声明的默认值。值按照 `type` 解析。布尔值识别 `true` 和 `1`，数字和滑块值解析为整数或小数，文本、密码、选择和颜色值在去除两端空白后保留为字符串。
+通过 URL 导入插件时，与控件键匹配的查询参数会覆盖其默认值，包括组和页面内的控件。参数值会去除首尾空白。布尔值将 `true`（不区分大小写）和 `1` 视为真。数字和滑块会解析整数或小数，无法解析时保留字符串。对于 `multiSelect` 和 `editableList`，请传入百分号编码的 JSON 字符串数组。无法解析为数组的非空值会变成单元素数组，空值会变成 `[]`。文本、密码、单选值和颜色保留为字符串。
 
 :::
-
-<span id="cooldowns"></span>
 
 ## 冷却时间
 

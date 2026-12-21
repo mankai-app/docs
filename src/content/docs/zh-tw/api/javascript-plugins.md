@@ -21,6 +21,8 @@ JavaScript 外掛模組是唯讀內容源。Mankai 從網址或貼上的 JSON �
 
 清單是一個 JSON 物件。解碼器只要求提供 `id` 欄位，但仍需提供實際使用的操作所要求的回呼腳本。
 
+若要在 JSON 編輯器中啟用驗證和自動完成，請在清單最上層設定 `"$schema": "https://mankai.app/js-plugin.schema.json"`。
+
 ```ts
 type ScriptName =
   | 'isOnline'
@@ -543,7 +545,7 @@ const simplified = await t2s('繁體轉簡體')
 
 ### `getConfigs()`
 
-以陣列形式回傳清單所宣告的設定項目的目前值。請在回呼函式中呼叫 `getConfigs()`，以便每次呼叫時讀取最新設定。
+以陣列形式回傳各設定控制項的鍵和目前值，包括群組和頁面內的控制項。群組和頁面用於安排介面。請在回呼函式中呼叫 `getConfigs()`，以便每次呼叫時讀取最新設定。
 
 ```ts
 interface ConfigValue {
@@ -588,7 +590,7 @@ await removeValue('temporary-value')
 
 ## 設定
 
-設定項目採用以下結構。
+透過 `configs` 宣告設定控制項與版面配置。Mankai 使用 `defaultValue`（省略時為 `null`）初始化控制項，儲存使用者在來源設定中的修改，並透過 `getConfigs()` 提供目前值。
 
 ```ts
 interface Config {
@@ -596,65 +598,66 @@ interface Config {
   name: string
   description?: string
   type:
-    'text' | 'password' | 'number' | 'slider' | 'boolean' | 'select' | 'color'
-  defaultValue: unknown
-  options?: string[]
-  min?: number
-  max?: number
-  step?: number
-  supportsOpacity?: boolean
+    | 'text'
+    | 'password'
+    | 'number'
+    | 'slider'
+    | 'boolean'
+    | 'select'
+    | 'color'
+    | 'multiSelect'
+    | 'editableList'
+    | 'group'
+    | 'page'
+  defaultValue?: unknown
+  choices?: { values: string[]; names?: Record<string, string> }
+  number?: { min?: number; max?: number; step?: number }
+  color?: { supportsOpacity?: boolean }
+  text?: {
+    placeholder?: string
+    capitalization?: 'none' | 'words' | 'sentences' | 'characters'
+    autocorrectionDisabled?: boolean
+    keyboardType?: number
+    returnKeyType?: number
+  }
+  list?: { placeholder?: string; lineLimit?: number }
+  group?: { footer?: string; items: Config[] }
+  page?: { icon?: PageIcon; items: Config[] }
+  visibility?: { requiresTrue?: string; requiresFalse?: string }
+  localizations?: Record<string, ConfigLocalization>
 }
+
+type PageIcon =
+  { system: { name: string; color: string } } | { remote: { url: string } }
 ```
 
-若要翻譯設定名稱、說明和選項標籤，請參閱[設定本地化](/zh-tw/api/localizations/#configuration-localizations)。
+### 設定控制項
 
-:::note[色彩不透明度]
+| 類型               | 值       | 選項                                                                                                                                               |
+| :----------------- | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`、`password` | 字串     | `text` 設定預留位置文字、自動大寫、自動修正和鍵盤行為。                                                                                            |
+| `number`、`slider` | 數字     | `number` 設定 `min`、`max` 和 `step`。滑桿的預設範圍為 `0` 到 `1`，預設增量為 `1`。                                                                |
+| `boolean`          | 布林值   | 切換開關。                                                                                                                                         |
+| `select`           | 字串     | 從 `choices.values` 選擇一個值。                                                                                                                   |
+| `multiSelect`      | 字串陣列 | 從 `choices.values` 選擇零個或多個不同的值。                                                                                                       |
+| `editableList`     | 字串陣列 | `list.placeholder` 為新增項目的輸入欄提供預留位置文字。`list.lineLimit` 限制項目數量，也適用於 `defaultValue`。                                    |
+| `color`            | 字串     | sRGB 十六進位色彩。顏色選擇器預設儲存大寫的 `#RRGGBB`。將 `color.supportsOpacity` 設為 `true` 後，會儲存為 `#RRGGBBAA`。輸入時可以省略開頭的 `#`。 |
 
-`color` 設定使用 sRGB 十六進位字串。預設情況下，顏色選擇器不支援透明度，並儲存大寫的 `#RRGGBB` 值，例如 `"#F2E4C9"`。將 `supportsOpacity` 設為 `true` 可啟用不透明度控制並儲存 `#RRGGBBAA` 值。輸入時可以省略開頭的 `#`。
+`select` 和 `multiSelect` 的 `choices.values` 至少要有一個字串，且值不得重複。可透過 `choices.names` 為各值指定顯示標籤。預設值必須取自已宣告的選項。指定 `list.lineLimit` 時須使用正整數。`text.keyboardType` 和 `text.returnKeyType` 分別使用 `UIKeyboardType` 和 `UIReturnKeyType` 的 `0` 到 `12` 的整數值。
 
-:::
+### 版面配置和顯示條件
 
-`options` 用於 `select` 設定。`min`、`max` 和 `step` 指定 `slider` 設定的範圍和步長。應用程式使用 `defaultValue` 初始化每個設定項目，持久儲存使用者在來源設定中的修改，並透過 `getConfigs()` 提供目前值。
+每個項目都需要非空白的 `key` 和字串 `name`。整個設定樹的鍵應保持唯一。`group` 可以包含控制項和頁面。若不需要群組標題，可將 `name` 設為空字串。`group.footer` 顯示在群組項目下方。`page` 需要非空白名稱，且只能包含群組。頁面圖示可使用 SF Symbols 符號和十六進位背景色，也可使用不含憑證、查詢字串和片段的絕對 HTTP(S) 圖片網址。群組和頁面應省略 `defaultValue`。
 
-範例：
+任何項目都可透過 `visibility.requiresTrue` 或 `visibility.requiresFalse` 參照布林控制項的鍵。同時指定兩項時，須使用不同的鍵，且兩個條件都符合時才顯示該項目。隱藏的控制項會保留目前值。
 
-```json
-{
-  "configs": [
-    {
-      "key": "language",
-      "name": "Language",
-      "description": "Language used when requesting titles.",
-      "type": "select",
-      "defaultValue": "en",
-      "options": ["en", "zh-Hans", "zh-Hant"]
-    },
-    {
-      "key": "imageQuality",
-      "name": "Image quality",
-      "type": "slider",
-      "defaultValue": 80,
-      "min": 10,
-      "max": 100,
-      "step": 5
-    },
-    {
-      "key": "includeMature",
-      "name": "Include mature content",
-      "type": "boolean",
-      "defaultValue": false
-    }
-  ]
-}
-```
+在各項目中加入 `localizations` 即可翻譯標籤。請參閱[設定本地化](/zh-tw/api/localizations/#configuration-localizations)。
 
-:::note[網址設定覆寫]
+:::note[透過 URL 覆寫設定]
 
-從網址匯入外掛模組時，相符的查詢參數會覆蓋宣告的預設值。值按照 `type` 解析。布林值識別 `true` 和 `1`，數字和滑桿值解析為整數或小數，文字、密碼、選擇和顏色值在去除兩端空白後保留為字串。
+透過 URL 匯入外掛模組時，與控制項鍵相符的查詢參數會覆寫其預設值，包括群組和頁面內的控制項。參數值會去除前後空白。布林值將 `true`（不區分大小寫）和 `1` 視為真。數字和滑桿會解析整數或小數，無法解析時保留字串。對於 `multiSelect` 和 `editableList`，請傳入百分比編碼的 JSON 字串陣列。無法解析為陣列的非空值會變成單一項目的陣列，空值會變成 `[]`。文字、密碼、單選值和色彩保留為字串。
 
 :::
-
-<span id="cooldowns"></span>
 
 ## 冷卻時間
 

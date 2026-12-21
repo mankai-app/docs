@@ -44,63 +44,9 @@ interface ImageProcessorInfo {
   configs?: Config[] // Default: []
   localizations?: Record<string, RemoteLocalization>
 }
-
-type ConfigType =
-  'text' | 'password' | 'number' | 'slider' | 'boolean' | 'select' | 'color'
-
-interface Config {
-  key: string // Unique within this processor
-  name: string // User-facing label or localization key
-  description?: string
-  type: ConfigType
-  defaultValue: string | number | boolean
-  options?: string[] // Used by "select"
-  min?: number // Used by "slider"
-  max?: number // Used by "slider"
-  step?: number // Used by "slider"
-  supportsOpacity?: boolean // Used by "color", defaults to false
-}
 ```
 
-`localizations` を使うと、アプリの言語に応じて処理サービスのメタデータと設定ラベルを翻訳できます。[リモート画像処理サービスのローカライズ](/ja/api/localizations/#remote-image-processor-localizations)を参照してください。
-
-:::note[色の不透明度]
-
-`color` 型の設定には、sRGB の 16 進数文字列を使用します。既定では不透明な色を選択し、`"#F2E4C9"` のような大文字の `#RRGGBB` 形式で保存します。`supportsOpacity` を `true` にすると不透明度を調整できるようになり、`#RRGGBBAA` 形式で保存します。入力時の先頭の `#` は省略できます。
-
-:::
-
-例を示します。
-
-```json
-{
-  "id": "com.example.manga-denoise",
-  "name": "Manga Denoise",
-  "version": "1.0.0",
-  "description": "Removes scan noise while preserving line art.",
-  "authors": ["Example Lab"],
-  "repository": "https://example.com/manga-denoise",
-  "authenticationEnabled": false,
-  "configs": [
-    {
-      "key": "strength",
-      "name": "Strength",
-      "description": "Higher values remove more noise.",
-      "type": "slider",
-      "defaultValue": 0.5,
-      "min": 0,
-      "max": 1,
-      "step": 0.1
-    },
-    {
-      "key": "preserveText",
-      "name": "Preserve text",
-      "type": "boolean",
-      "defaultValue": true
-    }
-  ]
-}
-```
+`configs` は共通の[設定形式](/ja/api/javascript-plugins/#configuration)を使います。入れ子のグループとページ、表示条件、項目ごとの翻訳に対応しています。設定項目のキーは処理サービス全体で一意にしてください。メタデータの翻訳については、[リモート画像処理サービスのローカライズ](/ja/api/localizations/#remote-image-processor-localizations)を参照してください。
 
 ## 画像処理
 
@@ -111,27 +57,18 @@ interface Config {
 | パート    | コンテンツタイプ   | 値                                                  |
 | :-------- | :----------------- | :-------------------------------------------------- |
 | `image`   | `image/png`        | パイプライン内の現在の画像を表す PNG ファイルです。 |
-| `configs` | `application/json` | サーバーが定義したすべての設定の現在値です。        |
+| `configs` | `application/json` | サーバーが定義した設定項目の上書き値です。          |
 | `context` | `application/json` | 論理ポイント単位で表したリーダーの表示サイズです。  |
 
-`configs` は、JavaScript プラグインの設定 API と同じキーと値の形式を使用します。
+`configs` は、ユーザーが変更した値や、処理サービスの追加時に設定キーと一致するクエリパラメーターで指定した値を含む平坦な配列です。キーがない場合は、メタデータの `defaultValue` を使ってください。グループやページ内の項目も、個別のキーで渡されます。`multiSelect` と `editableList` の値は文字列の配列です。
 
 ```ts
 interface ConfigValue {
   key: string
-  value: string | number | boolean
+  value: string | number | boolean | string[]
 }
 
 type ConfigValues = ConfigValue[]
-```
-
-`configs` パートの例を示します。
-
-```json
-[
-  { "key": "strength", "value": 0.8 },
-  { "key": "preserveText", "value": true }
-]
 ```
 
 `context` パートは次の形式です。
