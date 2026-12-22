@@ -388,7 +388,7 @@ interface ChapterGroup {
 
 ### `GET /manga/:id/chapter/:chapterId`
 
-Retrieve the page images for a specific chapter. The response is a list of image URLs that may be absolute or relative to the server's base URL.
+Return the chapter’s page images in reading order. Each `url` is absolute or relative to the API base URL.
 
 **Path parameters**
 
@@ -400,9 +400,16 @@ Retrieve the page images for a specific chapter. The response is a list of image
 **Response — `200 OK`**
 
 ```ts
-// Array of image URLs (absolute, or relative to the server's base URL).
-type ChapterResponse = string[]
+type ChapterResponse = ChapterImage[]
+
+interface ChapterImage {
+  url: string
+  id?: string
+  meta?: string
+}
 ```
+
+Mankai uses a stable, source-unique `id` to identify and cache an image. When `id` is omitted, Mankai uses `url`.
 
 ## Search
 

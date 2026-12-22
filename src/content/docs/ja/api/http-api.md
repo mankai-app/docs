@@ -390,7 +390,7 @@ interface ChapterGroup {
 
 ### `GET /manga/:id/chapter/:chapterId`
 
-指定したチャプターのページ画像を取得します。レスポンスは画像 URL の一覧です。URL は絶対 URL、またはサーバーのベース URL を基準とする相対 URL を使用できます。
+指定したチャプターのページ画像を読む順に返します。各 `url` には絶対 URL または API のベース URL を基準とする相対 URL を指定します。
 
 **パスパラメーター**
 
@@ -402,9 +402,16 @@ interface ChapterGroup {
 **レスポンス — `200 OK`**
 
 ```ts
-// Array of image URLs (absolute, or relative to the server's base URL).
-type ChapterResponse = string[]
+type ChapterResponse = ChapterImage[]
+
+interface ChapterImage {
+  url: string
+  id?: string
+  meta?: string
+}
 ```
+
+画像の識別やキャッシュには、ソース内で一意かつ変わらない `id` を使います。`id` を省略した場合は `url` が使われます。
 
 ## 検索
 

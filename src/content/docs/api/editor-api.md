@@ -197,7 +197,7 @@ If an upload exceeds a size limit, return `413 Content Too Large` before appendi
 
 ### `POST /edit/images/delete`
 
-Delete one or more page images by ID. Mankai derives each ID from the filename without its extension in the URL returned by [`GET /manga/:id/chapter/:chapterId`](/api/http-api/#get-mangaidchapterchapterid). For example, `/image/chapter/page-01.webp` yields `page-01`. Use stable, unique filename stems for editable page images.
+Delete one or more page images by identifier. For each image returned by [the chapter endpoint](/api/http-api/#get-mangaidchapterchapterid), Mankai sends the `id` when present or the full `url` string when `id` is omitted. Provide stable IDs unique within the source so the editor can identify each image.
 
 **Request body**
 
@@ -207,7 +207,7 @@ type DeleteImagesRequest = string[]
 
 ### `POST /edit/images/order`
 
-Set the order of page images within a single chapter. Send every image ID in that chapter exactly once, from first to last.
+Set the order of page images within a single chapter. Send each image’s identifier as described above, exactly once, from first to last.
 
 **Request body**
 

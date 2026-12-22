@@ -392,7 +392,7 @@ interface ChapterGroup {
 
 ### `GET /manga/:id/chapter/:chapterId`
 
-取得指定章節的頁面圖片。回應是圖片網址清單，可以使用絕對網址或相對於伺服器基礎網址的相對網址。
+依閱讀順序回傳指定章節的頁面圖片。每個 `url` 可以是絕對網址，也可以是相對於 API 基礎網址的相對網址。
 
 **路徑參數**
 
@@ -404,9 +404,16 @@ interface ChapterGroup {
 **回應 — `200 OK`**
 
 ```ts
-// Array of image URLs (absolute, or relative to the server's base URL).
-type ChapterResponse = string[]
+type ChapterResponse = ChapterImage[]
+
+interface ChapterImage {
+  url: string
+  id?: string
+  meta?: string
+}
 ```
+
+請使用在來源內唯一且穩定的 `id`。Mankai 用它識別圖片並查找快取。省略 `id` 時使用 `url`。
 
 <span id="search"></span>
 

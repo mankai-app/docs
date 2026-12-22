@@ -210,7 +210,7 @@ interface LoginCookie {
 | `getMangas`        | `getMangas(ids)`                                                                     | `Manga[]`                                                     |
 | `getMangaUpdates`  | `getMangaUpdates(mangas)`                                                            | メタデータの差分と更新フラグを持つ `MangaUpdate[]`            |
 | `getDetailedManga` | `getDetailedManga(id)`                                                               | `DetailedManga`                                               |
-| `getChapter`       | `getChapter(manga, chapter)`                                                         | 画像 URL の `string[]`                                        |
+| `getChapter`       | `getChapter(manga, chapter)`                                                         | `ChapterImage[]`                                              |
 | `getImage`         | `getImage(url)`                                                                      | Base64 画像データ、または画像プロキシリクエストのオブジェクト |
 
 各引数と戻り値の詳細を以下に説明します。
@@ -290,15 +290,28 @@ JSON で表現できる値を含む完全な `DetailedManga` オブジェクト�
 
 ### `getChapter(manga, chapter)`
 
-`chapter` の画像 URL を表示順に返します。`manga` は `getDetailedManga` が返した完全なオブジェクトで、`chapter` は選択されたチャプターのオブジェクトです。Mankai は後から各画像 URL を `getImage` に渡すため、画像 URL は絶対 URL にしてください。
+ページ画像を読む順に `ChapterImage[]` で返します。`manga` は `getDetailedManga` が返した完全なオブジェクトで、`chapter` は選択されたチャプターのオブジェクトです。絶対 URL を使ってください。Mankai が `getImage(url)` を呼び出すときは、`url` の文字列を渡します。
+
+```ts
+interface ChapterImage {
+  url: string
+  id?: string
+  meta?: string
+}
+```
+
+画像の識別やキャッシュには、ソース内で一意かつ変わらない `id` を使います。`id` を省略した場合は `url` が使われます。
+
+この例では、取得元が返す画像 URL の配列からオブジェクトの配列を作成します。
 
 ```js
 export default async function getChapter(manga, chapter) {
   const response = await fetch(
-    `https://example.com/manga/${encodeURIComponent(manga.id)}/chapter/${encodeURIComponent(chapter.id)}`,
+    `https://example.com/books/${encodeURIComponent(manga.id)}/chapters/${encodeURIComponent(chapter.id)}/pages`,
   )
   if (!response.ok) return []
-  return await response.json()
+  const urls = await response.json()
+  return urls.map((url) => ({ url }))
 }
 ```
 

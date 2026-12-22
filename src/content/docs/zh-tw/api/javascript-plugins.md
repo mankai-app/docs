@@ -216,7 +216,7 @@ interface LoginCookie {
 | `getMangas`        | `getMangas(ids)`                                                                     | `Manga[]`                                  |
 | `getMangaUpdates`  | `getMangaUpdates(mangas)`                                                            | `MangaUpdate[]` 中繼資料局部更新與更新標記 |
 | `getDetailedManga` | `getDetailedManga(id)`                                                               | `DetailedManga`                            |
-| `getChapter`       | `getChapter(manga, chapter)`                                                         | 圖片網址陣列 `string[]`                    |
+| `getChapter`       | `getChapter(manga, chapter)`                                                         | `ChapterImage[]`                           |
 | `getImage`         | `getImage(url)`                                                                      | Base64 圖片資料或圖片代理請求物件          |
 
 以下說明各參數與回傳結果。
@@ -296,15 +296,28 @@ export default async function getMangaUpdates(mangas) {
 
 ### `getChapter(manga, chapter)`
 
-按順序回傳 `chapter` 的圖片網址。`manga` 參數是 `getDetailedManga` 回傳的完整物件，`chapter` 是所選章節物件。圖片網址應為絕對網址，因為 Mankai 隨後會逐一將其傳入 `getImage`。
+依閱讀順序回傳頁面圖片，型別為 `ChapterImage[]`。`manga` 是 `getDetailedManga` 回傳的完整物件，`chapter` 是所選章節物件。請使用絕對網址。Mankai 呼叫 `getImage(url)` 時會傳入 `url` 字串。
+
+```ts
+interface ChapterImage {
+  url: string
+  id?: string
+  meta?: string
+}
+```
+
+請使用在來源內唯一且穩定的 `id`。Mankai 用它識別圖片並查找快取。省略 `id` 時使用 `url`。
+
+此範例將上游回傳的圖片網址陣列轉換為物件陣列。
 
 ```js
 export default async function getChapter(manga, chapter) {
   const response = await fetch(
-    `https://example.com/manga/${encodeURIComponent(manga.id)}/chapter/${encodeURIComponent(chapter.id)}`,
+    `https://example.com/books/${encodeURIComponent(manga.id)}/chapters/${encodeURIComponent(chapter.id)}/pages`,
   )
   if (!response.ok) return []
-  return await response.json()
+  const urls = await response.json()
+  return urls.map((url) => ({ url }))
 }
 ```
 

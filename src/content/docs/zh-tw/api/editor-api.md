@@ -201,7 +201,7 @@ interface ChapterImagesRequest {
 
 ### `POST /edit/images/delete`
 
-依 ID 刪除一張或多張頁面圖片。Mankai 將 [`GET /manga/:id/chapter/:chapterId`](/zh-tw/api/http-api/#get-mangaidchapterchapterid) 回傳的網址中的檔名去掉副檔名後用作 ID。例如，`/image/chapter/page-01.webp` 對應的 ID 是 `page-01`。可編輯的頁面圖片應使用唯一且穩定的主檔名。
+依識別碼刪除一張或多張頁面圖片。對於[章節端點](/zh-tw/api/http-api/#get-mangaidchapterchapterid)回傳的每張圖片，Mankai 會傳送 `id`。省略 `id` 時會傳送完整的 `url` 字串。請提供在來源內唯一且穩定的 ID，讓編輯器識別每張圖片。
 
 **請求內文**
 
@@ -211,7 +211,7 @@ type DeleteImagesRequest = string[]
 
 ### `POST /edit/images/order`
 
-設定同一章節內的頁面圖片順序。依照從第一頁到最後一頁的順序提交該章節內的所有圖片 ID，每個 ID 僅出現一次。
+設定同一章節內的頁面圖片順序。依從第一頁到最後一頁的順序提交以上述規則決定的圖片識別碼，每個識別碼提交一次。
 
 **請求內文**
 

@@ -208,7 +208,7 @@ The keys and function signatures are:
 | `getMangas`        | `getMangas(ids)`                                                                     | `Manga[]`                                           |
 | `getMangaUpdates`  | `getMangaUpdates(mangas)`                                                            | `MangaUpdate[]` metadata patches and update flags   |
 | `getDetailedManga` | `getDetailedManga(id)`                                                               | `DetailedManga`                                     |
-| `getChapter`       | `getChapter(manga, chapter)`                                                         | `string[]` of image URLs                            |
+| `getChapter`       | `getChapter(manga, chapter)`                                                         | `ChapterImage[]`                                    |
 | `getImage`         | `getImage(url)`                                                                      | Base64 image data, or an image proxy request object |
 
 Details for each argument and result follow.
@@ -288,15 +288,28 @@ Return a complete `DetailedManga` object with JSON-compatible values.
 
 ### `getChapter(manga, chapter)`
 
-Return the ordered image URLs for `chapter`. The `manga` argument is the full object returned by `getDetailedManga`, and `chapter` is the selected chapter object. Image URLs should be absolute URLs because Mankai later passes each one to `getImage`.
+Return the page images in reading order as `ChapterImage[]`. The `manga` argument is the full object returned by `getDetailedManga`, and `chapter` is the selected chapter object. Use absolute URLs. Mankai passes the `url` string to `getImage(url)` when calling that script.
+
+```ts
+interface ChapterImage {
+  url: string
+  id?: string
+  meta?: string
+}
+```
+
+Mankai uses a stable, source-unique `id` to identify and cache an image. When `id` is omitted, Mankai uses `url`.
+
+This example wraps an upstream list of image URLs.
 
 ```js
 export default async function getChapter(manga, chapter) {
   const response = await fetch(
-    `https://example.com/manga/${encodeURIComponent(manga.id)}/chapter/${encodeURIComponent(chapter.id)}`,
+    `https://example.com/books/${encodeURIComponent(manga.id)}/chapters/${encodeURIComponent(chapter.id)}/pages`,
   )
   if (!response.ok) return []
-  return await response.json()
+  const urls = await response.json()
+  return urls.map((url) => ({ url }))
 }
 ```
 

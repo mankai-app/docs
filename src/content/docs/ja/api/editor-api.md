@@ -197,7 +197,7 @@ interface ChapterImagesRequest {
 
 ### `POST /edit/images/delete`
 
-ID を指定して 1 枚以上のページ画像を削除します。Mankai は [`GET /manga/:id/chapter/:chapterId`](/ja/api/http-api/#get-mangaidchapterchapterid) が返す URL のファイル名から拡張子を除いた部分を ID として使います。たとえば、`/image/chapter/page-01.webp` の ID は `page-01` です。編集可能なページ画像には、拡張子を除いた部分が一意で変わらないファイル名を使用してください。
+識別子を指定して 1 枚以上のページ画像を削除します。[チャプターのエンドポイント](/ja/api/http-api/#get-mangaidchapterchapterid)が返す各画像について、Mankai は `id` を送信します。`id` を省略した場合は `url` の文字列全体を送信します。エディターで画像を識別できるよう、ソース内で一意かつ変わらない ID を指定してください。
 
 **リクエストボディ**
 
@@ -207,7 +207,7 @@ type DeleteImagesRequest = string[]
 
 ### `POST /edit/images/order`
 
-1 つのチャプター内でページ画像の順序を設定します。チャプター内のすべての画像 ID を、先頭から順に 1 回ずつ指定します。
+1 つのチャプター内でページ画像の順序を設定します。上記の方法で決まる各画像の識別子を、先頭から順に 1 回ずつ指定します。
 
 **リクエストボディ**
 

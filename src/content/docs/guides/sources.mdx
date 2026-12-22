@@ -42,7 +42,7 @@ Available search, update, chapter, and download actions depend on the source and
 
 :::note[Source notes]
 
-- **File System:** Requires a structured Mankai library. For an ordinary folder of book files, use **Files → Add Files**.
+- **File System:** Requires a structured Mankai library. For an ordinary folder of book files, use **Files → Add Share**.
 - **Kavita:** Shows image, archive, and PDF series. EPUB series are not shown.
 - **Suwayomi:** Shows titles already added to your Suwayomi server's library.
 
@@ -69,7 +69,7 @@ For a source installed from a link or QR code, or to sign in again, open **Setti
 
 ## File-based sources
 
-File-based sources let you read book files you manage yourself, including CBZ, CBR, EPUB, PDF, and MMA. Connect a local filesystem folder or a network share through SMB, FTP, SFTP, FTPS, NFS, or WebDAV. You can also connect an OPDS catalog to open supported book files or stream pages when available. Open these sources from **Files**.
+File-based sources let you read book files you manage yourself, including CBZ, CBR, CB7, EPUB, PDF, and MMA. Connect a local filesystem folder or a network share through SMB, FTP, SFTP, FTPS, NFS, or WebDAV. You can also connect an OPDS catalog to open supported book files or stream pages when available. Open these sources from **Files**.
 
 :::note[OPDS format support]
 
@@ -80,7 +80,7 @@ MMA files are not supported through OPDS.
 <DeviceScreenshots
   id="sources-add-files"
   title="Choose a file source"
-  caption="Add Files with Local Shares, Remote Shares, and Catalogs."
+  caption="Local shares, remote shares, and catalogs in the share picker."
   lang="en"
 />
 
@@ -88,9 +88,11 @@ MMA files are not supported through OPDS.
 
 ### Import a book file
 
-1. Open **Files** and tap the **Imports** button, shown as an arrow entering a tray.
-2. Tap **Select Files** and choose a book in Files. Supported book formats include CBZ, CBR, EPUB, PDF, and MMA.
-3. Tap **Import**. Mankai saves a copy to its built-in **Local Directory** and opens the **Imports** folder when the import succeeds.
+Mankai saves imported books in **Files → Local Directory → Imports**. Open **Import Files** (the square with a downward arrow) in the **Files** toolbar and choose a method.
+
+- **Choose Files** opens the system picker. Select one or more books.
+- **Download from Link** accepts a direct HTTP or HTTPS link to a supported book file. Paste the link and tap **Download**.
+- **Wi-Fi Upload** opens an upload page for browsers on the same network. Use the URL and credentials shown in Mankai and keep the upload screen open until the transfer finishes.
 
 <DeviceScreenshots
   id="sources-imported-book"
@@ -102,17 +104,17 @@ MMA files are not supported through OPDS.
 
 ### Connect a local folder
 
-1. Open **Files → Add Files**.
+1. Open **Files → Add Share**.
 2. Under **Local Shares**, tap **File System** to open its configuration screen. Add a **Display Name** if you want one.
 3. Tap **Select Folder** and choose the folder in the system picker.
 4. Tap **Add**, then open the new share in **Files**.
 5. Open a subfolder or tap a supported book to see its details.
 
-Connecting a folder lets Mankai browse that location. Use **Imports** to copy selected files into Mankai.
+Connecting a folder lets Mankai browse that location. Use **Import Files** to copy selected files into Mankai.
 
 ### Connect a network share
 
-1. Open **Files → Add Files** and choose **SMB**, **FTP**, **NFS**, or **WebDAV** under **Remote Shares**.
+1. Open **Files → Add Share** and choose **SMB**, **FTP**, **NFS**, or **WebDAV** under **Remote Shares**.
 2. Enter the connection details supplied by your server administrator.
 3. Follow the steps for your source type below.
 
@@ -135,7 +137,7 @@ Open the new source from **Files**. Keep the network source reachable while brow
 
 OPDS catalogs are available from **Files**. Mankai can open supported book files or stream pages when the catalog supports page streaming.
 
-1. Open **Files → Add Files** and tap **OPDS** under **Catalogs**.
+1. Open **Files → Add Share** and tap **OPDS** under **Catalogs**.
 2. Enter the catalog URL and any required username and password.
 3. Tap **Add**, then open the catalog from **Files**.
 

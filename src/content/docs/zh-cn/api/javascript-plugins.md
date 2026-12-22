@@ -216,7 +216,7 @@ interface LoginCookie {
 | `getMangas`        | `getMangas(ids)`                                                                     | `Manga[]`                            |
 | `getMangaUpdates`  | `getMangaUpdates(mangas)`                                                            | `MangaUpdate[]` 元数据补丁与更新标记 |
 | `getDetailedManga` | `getDetailedManga(id)`                                                               | `DetailedManga`                      |
-| `getChapter`       | `getChapter(manga, chapter)`                                                         | 图片网址数组 `string[]`              |
+| `getChapter`       | `getChapter(manga, chapter)`                                                         | `ChapterImage[]`                     |
 | `getImage`         | `getImage(url)`                                                                      | Base64 图片数据或图片代理请求对象    |
 
 以下说明各参数与返回结果。
@@ -296,15 +296,28 @@ export default async function getMangaUpdates(mangas) {
 
 ### `getChapter(manga, chapter)`
 
-按顺序返回 `chapter` 的图片网址。`manga` 参数是 `getDetailedManga` 返回的完整对象，`chapter` 是所选章节对象。图片网址应为绝对网址，因为 Mankai 随后会逐一将其传入 `getImage`。
+按阅读顺序返回页面图片，类型为 `ChapterImage[]`。`manga` 是 `getDetailedManga` 返回的完整对象，`chapter` 是所选章节对象。请使用绝对网址。Mankai 调用 `getImage(url)` 时会传入 `url` 字符串。
+
+```ts
+interface ChapterImage {
+  url: string
+  id?: string
+  meta?: string
+}
+```
+
+请使用在来源内唯一且稳定的 `id`。Mankai 用它标识图片并查找缓存。省略 `id` 时使用 `url`。
+
+此示例将上游返回的图片网址数组转换为对象数组。
 
 ```js
 export default async function getChapter(manga, chapter) {
   const response = await fetch(
-    `https://example.com/manga/${encodeURIComponent(manga.id)}/chapter/${encodeURIComponent(chapter.id)}`,
+    `https://example.com/books/${encodeURIComponent(manga.id)}/chapters/${encodeURIComponent(chapter.id)}/pages`,
   )
   if (!response.ok) return []
-  return await response.json()
+  const urls = await response.json()
+  return urls.map((url) => ({ url }))
 }
 ```
 
