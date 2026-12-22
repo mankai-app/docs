@@ -7,6 +7,8 @@ description: 支持 Mankai 应用内编辑器的漫画、章节组、章节和�
 
 阅读前请先熟悉 [Mankai 兼容 API 规范](/zh-cn/api/http-api/)。本文引用的所有共享类型，如 `Manga`、`Chapter`、`Status` 和 `Genre`，都在该规范中定义。
 
+在 `GET /` 中返回 `editorEnabled: true`，表示服务器支持编辑器。删除、排序和图片上传成功时返回 `204 No Content`。
+
 <span id="manga-management"></span>
 
 ## 漫画管理
@@ -22,6 +24,7 @@ interface MangaRequest {
   id?: string // Omit for new manga — the server may generate its own ID.
   title?: string
   status?: Status
+  readingDirection?: ReadingDirection
   description?: string
   authors: string[]
   genres: Genre[]
@@ -87,6 +90,14 @@ interface ChapterGroupRequest {
 }
 ```
 
+**响应 — `200 OK`**
+
+```ts
+interface ChapterGroupUpsertResponse {
+  id: string
+}
+```
+
 ### `DELETE /edit/chapter-group/:id`
 
 删除章节组及其所有章节和图片。
@@ -140,6 +151,14 @@ interface ChapterUpsertRequest {
 }
 ```
 
+**响应 — `200 OK`**
+
+```ts
+interface ChapterUpsertResponse {
+  id: string
+}
+```
+
 ### `DELETE /edit/chapter/:id`
 
 删除章节及其所有关联图片。
@@ -152,7 +171,7 @@ interface ChapterUpsertRequest {
 
 ### `POST /edit/chapter/order`
 
-设置章节组内的章节顺序。请求体是有序的章节 ID 列表，第一个 ID 对应第一章，第二个对应第二章，依此类推。
+设置同一章节组内的章节顺序。按从首章到末章的顺序提交该组中的所有章节 ID，每个 ID 仅出现一次。
 
 **请求体**
 
@@ -162,7 +181,7 @@ type ChapterOrderRequest = string[] // Ordered list of chapter IDs
 
 ### `POST /edit/chapter/:id/images`
 
-在章节末尾追加图片。`images` 数组中的每一项都应为 Base64 编码的图片。
+按请求中的顺序在章节末尾追加图片。`images` 数组中的每一项都是以 Base64 编码的图片字节。
 
 **路径参数**
 
@@ -178,22 +197,24 @@ interface ChapterImagesRequest {
 }
 ```
 
+如果上传超出大小限制，请在追加该请求中的任何图片之前返回 `413 Content Too Large`。Mankai 会将被拒绝的多图请求拆分为更小的批次，并按原顺序重试。
+
 ### `POST /edit/images/delete`
 
-通过完整网址删除一张或多张图片。适用于移除章节页面或清理未被引用的图片。
+按 ID 删除一张或多张页面图片。Mankai 将 [`GET /manga/:id/chapter/:chapterId`](/zh-cn/api/http-api/#get-mangaidchapterchapterid) 返回的网址中的文件名去掉扩展名后用作 ID。例如，`/image/chapter/page-01.webp` 对应的 ID 是 `page-01`。可编辑的页面图片应使用唯一且稳定的文件名主体。
 
 **请求体**
 
 ```ts
-type DeleteImagesRequest = string[] // List of image URLs to delete.
+type DeleteImagesRequest = string[]
 ```
 
 ### `POST /edit/images/order`
 
-设置章节内的图片顺序。请求体是有序的图片网址列表，第一个网址对应第一张图片，第二个对应第二张，依此类推。
+设置同一章节内的页面图片顺序。按从第一页到最后一页的顺序提交该章节中的所有图片 ID，每个 ID 仅出现一次。
 
 **请求体**
 
 ```ts
-type ImageOrderRequest = string[] // Ordered list of image URLs.
+type ImageOrderRequest = string[]
 ```

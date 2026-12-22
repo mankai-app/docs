@@ -9,6 +9,8 @@ Implement these endpoints to support the in-app editor in [Mankai](https://githu
 
 This API extends the [Mankai Compatible API](/api/http-api/), which defines shared types such as `Manga`, `Chapter`, `Status`, and `Genre`.
 
+Set `editorEnabled: true` in `GET /` to advertise editor support. Return `204 No Content` on successful deletes, reorders, and image uploads.
+
 ## Manga management
 
 ### `POST /edit/manga`
@@ -22,6 +24,7 @@ interface MangaRequest {
   id?: string // Omit for new manga — the server may generate its own ID.
   title?: string
   status?: Status
+  readingDirection?: ReadingDirection
   description?: string
   authors: string[]
   genres: Genre[]
@@ -85,6 +88,14 @@ interface ChapterGroupRequest {
 }
 ```
 
+**Response — `200 OK`**
+
+```ts
+interface ChapterGroupUpsertResponse {
+  id: string
+}
+```
+
 ### `DELETE /edit/chapter-group/:id`
 
 Delete a chapter group and all of its chapters and images.
@@ -136,6 +147,14 @@ interface ChapterUpsertRequest {
 }
 ```
 
+**Response — `200 OK`**
+
+```ts
+interface ChapterUpsertResponse {
+  id: string
+}
+```
+
 ### `DELETE /edit/chapter/:id`
 
 Delete a chapter and all of its associated images.
@@ -148,7 +167,7 @@ Delete a chapter and all of its associated images.
 
 ### `POST /edit/chapter/order`
 
-Set the order of chapters within a chapter group. The request body is an ordered list of chapter IDs — the first ID becomes the first chapter, the second becomes the second, and so on.
+Set the order of chapters within a single chapter group. Send every chapter ID in that group exactly once, from first to last.
 
 **Request body**
 
@@ -158,7 +177,7 @@ type ChapterOrderRequest = string[] // Ordered list of chapter IDs
 
 ### `POST /edit/chapter/:id/images`
 
-Append images to the end of a chapter. Each entry in the `images` array should be a base64-encoded image.
+Append images to the end of a chapter in request order. Each entry in the `images` array is the image bytes encoded as Base64.
 
 **Path parameters**
 
@@ -174,22 +193,24 @@ interface ChapterImagesRequest {
 }
 ```
 
+If an upload exceeds a size limit, return `413 Content Too Large` before appending any images from that request. Mankai splits rejected batches with multiple images and retries the smaller batches in order.
+
 ### `POST /edit/images/delete`
 
-Delete one or more images by their full URLs. Use this when removing pages from a chapter or cleaning up orphaned images.
+Delete one or more page images by ID. Mankai derives each ID from the filename without its extension in the URL returned by [`GET /manga/:id/chapter/:chapterId`](/api/http-api/#get-mangaidchapterchapterid). For example, `/image/chapter/page-01.webp` yields `page-01`. Use stable, unique filename stems for editable page images.
 
 **Request body**
 
 ```ts
-type DeleteImagesRequest = string[] // List of image URLs to delete.
+type DeleteImagesRequest = string[]
 ```
 
 ### `POST /edit/images/order`
 
-Set the order of images within a chapter. The request body is an ordered list of image URLs — the first URL becomes the first image, the second becomes the second, and so on.
+Set the order of page images within a single chapter. Send every image ID in that chapter exactly once, from first to last.
 
 **Request body**
 
 ```ts
-type ImageOrderRequest = string[] // Ordered list of image URLs.
+type ImageOrderRequest = string[]
 ```

@@ -7,6 +7,8 @@ description: 支援 Mankai 應用程式內編輯器的漫畫、章節組、章�
 
 閱讀前請先熟悉 [Mankai 相容 API 規範](/zh-tw/api/http-api/)。本文引用的所有共用類型，如 `Manga`、`Chapter`、`Status` 和 `Genre`，都在該規範中定義。
 
+在 `GET /` 中回傳 `editorEnabled: true`，表示伺服器支援編輯器。刪除、重新排序和圖片上傳成功時回傳 `204 No Content`。
+
 <span id="manga-management"></span>
 
 ## 漫畫管理
@@ -22,6 +24,7 @@ interface MangaRequest {
   id?: string // Omit for new manga — the server may generate its own ID.
   title?: string
   status?: Status
+  readingDirection?: ReadingDirection
   description?: string
   authors: string[]
   genres: Genre[]
@@ -87,6 +90,14 @@ interface ChapterGroupRequest {
 }
 ```
 
+**回應 — `200 OK`**
+
+```ts
+interface ChapterGroupUpsertResponse {
+  id: string
+}
+```
+
 ### `DELETE /edit/chapter-group/:id`
 
 刪除章節組及其所有章節和圖片。
@@ -140,6 +151,14 @@ interface ChapterUpsertRequest {
 }
 ```
 
+**回應 — `200 OK`**
+
+```ts
+interface ChapterUpsertResponse {
+  id: string
+}
+```
+
 ### `DELETE /edit/chapter/:id`
 
 刪除章節及其所有關聯圖片。
@@ -152,7 +171,7 @@ interface ChapterUpsertRequest {
 
 ### `POST /edit/chapter/order`
 
-設定章節組內的章節順序。請求內文是依序排列的章節 ID 清單，第一個 ID 對應第一章，第二個對應第二章，依此類推。
+設定同一章節組內的章節順序。依照從第一章到最後一章的順序提交該組內的所有章節 ID，每個 ID 僅出現一次。
 
 **請求內文**
 
@@ -162,7 +181,7 @@ type ChapterOrderRequest = string[] // Ordered list of chapter IDs
 
 ### `POST /edit/chapter/:id/images`
 
-在章節末尾追加圖片。`images` 陣列中的每一項都應為 Base64 編碼的圖片。
+依照請求中的順序在章節末尾附加圖片。`images` 陣列中的每一項都是以 Base64 編碼的圖片位元組。
 
 **路徑參數**
 
@@ -178,22 +197,24 @@ interface ChapterImagesRequest {
 }
 ```
 
+如果上傳超出大小限制，請在附加該請求中的任何圖片之前回傳 `413 Content Too Large`。Mankai 會將遭拒的多圖請求拆成較小的批次，並依原順序重試。
+
 ### `POST /edit/images/delete`
 
-透過完整網址刪除一張或多張圖片。適用於移除章節頁面或清理未被引用的圖片。
+依 ID 刪除一張或多張頁面圖片。Mankai 將 [`GET /manga/:id/chapter/:chapterId`](/zh-tw/api/http-api/#get-mangaidchapterchapterid) 回傳的網址中的檔名去掉副檔名後用作 ID。例如，`/image/chapter/page-01.webp` 對應的 ID 是 `page-01`。可編輯的頁面圖片應使用唯一且穩定的主檔名。
 
 **請求內文**
 
 ```ts
-type DeleteImagesRequest = string[] // List of image URLs to delete.
+type DeleteImagesRequest = string[]
 ```
 
 ### `POST /edit/images/order`
 
-設定章節內的圖片順序。請求內文是依序排列的圖片網址清單，第一個網址對應第一張圖片，第二個對應第二張，依此類推。
+設定同一章節內的頁面圖片順序。依照從第一頁到最後一頁的順序提交該章節內的所有圖片 ID，每個 ID 僅出現一次。
 
 **請求內文**
 
 ```ts
-type ImageOrderRequest = string[] // Ordered list of image URLs.
+type ImageOrderRequest = string[]
 ```

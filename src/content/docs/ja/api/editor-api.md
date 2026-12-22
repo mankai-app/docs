@@ -9,6 +9,8 @@ sidebar:
 
 > 先に [Mankai 互換 API](/ja/api/http-api/)を確認してください。ここで参照する共通の型（`Manga`、`Chapter`、`Status`、`Genre` など）は、その仕様で定義されています。
 
+エディターへの対応を示すには、`GET /` で `editorEnabled: true` を返します。削除、並べ替え、画像のアップロードが成功した場合は `204 No Content` を返します。
+
 ## 漫画の管理
 
 ### `POST /edit/manga`
@@ -22,6 +24,7 @@ interface MangaRequest {
   id?: string // Omit for new manga — the server may generate its own ID.
   title?: string
   status?: Status
+  readingDirection?: ReadingDirection
   description?: string
   authors: string[]
   genres: Genre[]
@@ -85,6 +88,14 @@ interface ChapterGroupRequest {
 }
 ```
 
+**レスポンス — `200 OK`**
+
+```ts
+interface ChapterGroupUpsertResponse {
+  id: string
+}
+```
+
 ### `DELETE /edit/chapter-group/:id`
 
 チャプターグループと、それに含まれるすべてのチャプターおよび画像を削除します。
@@ -136,6 +147,14 @@ interface ChapterUpsertRequest {
 }
 ```
 
+**レスポンス — `200 OK`**
+
+```ts
+interface ChapterUpsertResponse {
+  id: string
+}
+```
+
 ### `DELETE /edit/chapter/:id`
 
 チャプターと、それに関連するすべての画像を削除します。
@@ -148,7 +167,7 @@ interface ChapterUpsertRequest {
 
 ### `POST /edit/chapter/order`
 
-チャプターグループ内のチャプターの順序を設定します。リクエストボディは、順番に並べたチャプター ID の一覧です。最初の ID が最初のチャプター、2 番目の ID が 2 番目のチャプターとなり、以降も同様に並びます。
+1 つのチャプターグループ内でチャプターの順序を設定します。グループ内のすべてのチャプター ID を、先頭から順に 1 回ずつ指定します。
 
 **リクエストボディ**
 
@@ -158,7 +177,7 @@ type ChapterOrderRequest = string[] // Ordered list of chapter IDs
 
 ### `POST /edit/chapter/:id/images`
 
-チャプターの末尾に画像を追加します。`images` 配列の各要素は、Base64 でエンコードした画像にしてください。
+リクエストで指定した順に、チャプターの末尾へ画像を追加します。`images` 配列の各要素は、画像のバイト列を Base64 でエンコードした文字列です。
 
 **パスパラメーター**
 
@@ -174,22 +193,24 @@ interface ChapterImagesRequest {
 }
 ```
 
+アップロードがサイズ制限を超えた場合は、そのリクエストの画像を追加する前に `413 Content Too Large` を返します。複数の画像を送信した場合、Mankai は画像を小分けにして順に再送信します。
+
 ### `POST /edit/images/delete`
 
-完全な URL を指定して、1 枚以上の画像を削除します。チャプターからページを取り除く場合や、どこからも参照されなくなった画像を整理する場合に使用します。
+ID を指定して 1 枚以上のページ画像を削除します。Mankai は [`GET /manga/:id/chapter/:chapterId`](/ja/api/http-api/#get-mangaidchapterchapterid) が返す URL のファイル名から拡張子を除いた部分を ID として使います。たとえば、`/image/chapter/page-01.webp` の ID は `page-01` です。編集可能なページ画像には、拡張子を除いた部分が一意で変わらないファイル名を使用してください。
 
 **リクエストボディ**
 
 ```ts
-type DeleteImagesRequest = string[] // List of image URLs to delete.
+type DeleteImagesRequest = string[]
 ```
 
 ### `POST /edit/images/order`
 
-チャプター内の画像の順序を設定します。リクエストボディは、順番に並べた画像 URL の一覧です。最初の URL が最初の画像、2 番目の URL が 2 番目の画像となり、以降も同様に並びます。
+1 つのチャプター内でページ画像の順序を設定します。チャプター内のすべての画像 ID を、先頭から順に 1 回ずつ指定します。
 
 **リクエストボディ**
 
 ```ts
-type ImageOrderRequest = string[] // Ordered list of image URLs.
+type ImageOrderRequest = string[]
 ```
