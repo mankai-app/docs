@@ -5,7 +5,7 @@ sidebar:
   order: 8
 ---
 
-JavaScript プラグイン、Mankai 互換サーバー、リモート画像処理サービス、MMA アーカイブでは、`localizations` を使ってメタデータを翻訳できます。チャプターグループの `language` はページの言語を示します。
+JavaScript プラグイン、Mankai 互換サーバー、リモート画像処理サービス、Core ML モデル、MMA アーカイブでは、`localizations` を使ってメタデータを翻訳できます。チャプターグループの `language` はページの言語を示します。
 
 <span id="language-matching"></span>
 
@@ -50,6 +50,19 @@ interface RemoteLocalization {
   description?: string
   authors?: string[]
   repository?: string
+}
+```
+
+<span id="core-ml-model-localizations"></span>
+
+## Core ML モデルのローカライズ
+
+Core ML モデルのメタデータ JSON に `localizations` を追加します。Mankai はアプリの言語に応じてメタデータのエントリーを選びます。
+
+```ts
+interface CoreMLModelLocalization {
+  name?: string
+  description?: string
 }
 ```
 

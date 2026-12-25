@@ -5,7 +5,7 @@ sidebar:
   order: 8
 ---
 
-JavaScript 插件、Mankai 兼容服务器、远程图片处理器和 MMA 归档可通过 `localizations` 翻译元数据。使用章节组的 `language` 标记页面内容的语言。
+JavaScript 插件、Mankai 兼容服务器、远程图片处理器、Core ML 模型和 MMA 归档可通过 `localizations` 翻译元数据。使用章节组的 `language` 标记页面内容的语言。
 
 <span id="language-matching"></span>
 
@@ -50,6 +50,19 @@ interface RemoteLocalization {
   description?: string
   authors?: string[]
   repository?: string
+}
+```
+
+<span id="core-ml-model-localizations"></span>
+
+## Core ML 模型本地化
+
+在 Core ML 模型的元数据 JSON 中添加 `localizations`。Mankai 根据应用语言选择元数据条目。
+
+```ts
+interface CoreMLModelLocalization {
+  name?: string
+  description?: string
 }
 ```
 

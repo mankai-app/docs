@@ -5,7 +5,7 @@ sidebar:
   order: 8
 ---
 
-JavaScript 外掛模組、Mankai 相容伺服器、遠端圖片處理器和 MMA 封存檔可透過 `localizations` 翻譯中繼資料。使用章節群組的 `language` 標記頁面內容的語言。
+JavaScript 外掛模組、Mankai 相容伺服器、遠端圖片處理器、Core ML 模型和 MMA 封存檔可透過 `localizations` 翻譯中繼資料。使用章節群組的 `language` 標記頁面內容的語言。
 
 <span id="language-matching"></span>
 
@@ -50,6 +50,19 @@ interface RemoteLocalization {
   description?: string
   authors?: string[]
   repository?: string
+}
+```
+
+<span id="core-ml-model-localizations"></span>
+
+## Core ML 模型本地化
+
+在 Core ML 模型的中繼資料 JSON 中加入 `localizations`。Mankai 依應用程式語言選擇中繼資料項目。
+
+```ts
+interface CoreMLModelLocalization {
+  name?: string
+  description?: string
 }
 ```
 

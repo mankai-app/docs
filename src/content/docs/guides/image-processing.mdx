@@ -1,37 +1,53 @@
 ---
 title: Image processing
-description: Upscale reader images, reduce memory usage, adjust page colors, and connect remote image processors.
+description: Upscale reader images with Core ML models, reduce memory usage, adjust page colors, and connect remote image processors.
 ---
 
 import DeviceScreenshots from '@/components/DeviceScreenshots.astro'
 
 Open **Settings → Image Processing** to choose how Mankai processes pages in the reader. You can enable processors, adjust their settings, and arrange the order in which they run.
 
-## Choose a local processor
+## Choose a built-in processor
 
-Local processors run on your device. Mankai starts with **4× Real-ESRGAN Upscaling** disabled and **Downsample Images** enabled.
+Built-in processors run directly on your device. Mankai starts with **Downsample Images** enabled.
 
 <DeviceScreenshots
   id="image-processing"
   title="Manage image processors"
-  caption="Image Processing with upscaling disabled and downsampling enabled."
+  caption="Image Processing settings with configured processors and a live preview."
   lang="en"
 />
 
-| Processor                    | Use it to                                                                                                                         | Settings                                                                                                                                                       |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **4× Real-ESRGAN Upscaling** | Enlarge low-resolution pages with the realesr-animevideov3 model. Images already large enough for the display are left unchanged. | **Upscaling Sensitivity** controls how many images qualify for upscaling. Higher sensitivity includes larger images and uses more processing power and memory. |
-| **Downsample Images**        | Reduce image resolution to lower memory usage. Turning it off preserves full resolution at the cost of higher memory usage.       | **Memory Savings** offers **Low**, **Balanced**, and **High**. Higher savings use lower-resolution images.                                                     |
-| **Monochrome Tone**          | Give pages a custom color tone while preserving linework and contrast.                                                            | Choose **Tone Color** and adjust **Tone Strength**.                                                                                                            |
-| **Scan Cleanup**             | Deepen faded ink and brighten scanned paper while preserving colors.                                                              | Raise **Black Point** to darken faded ink or lower **White Point** to brighten the paper.                                                                      |
-| **Paper Tint**               | Tint bright paper areas while preserving dark ink and vivid colors.                                                               | Choose **Paper Color** and adjust **Tone Strength**.                                                                                                           |
+| Processor             | Use it to                                                                                                                   | Settings                                                                                                   |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Downsample Images** | Reduce image resolution to lower memory usage. Turning it off preserves full resolution at the cost of higher memory usage. | **Memory Savings** offers **Low**, **Balanced**, and **High**. Higher savings use lower-resolution images. |
+| **Monochrome Tone**   | Give pages a custom color tone while preserving linework and contrast.                                                      | Choose **Tone Color** and adjust **Tone Strength**.                                                        |
+| **Scan Cleanup**      | Deepen faded ink and brighten scanned paper while preserving colors.                                                        | Raise **Black Point** to darken faded ink or lower **White Point** to brighten the paper.                  |
+| **Paper Tint**        | Tint bright paper areas while preserving dark ink and vivid colors.                                                         | Choose **Paper Color** and adjust **Tone Strength**.                                                       |
 
 1. Open **Settings → Image Processing** and tap **+**.
-2. Under **Local**, tap the processor you want to add. The new processor is enabled automatically.
+2. Under **Built-in**, tap the processor you want to add. The new processor is enabled automatically.
 3. Tap its row to open **Configuration** and adjust the available settings. Changes are saved automatically.
 4. Use the switch beside a processor to enable or disable it without removing its settings.
 
-Start with **Balanced** for **Upscaling Sensitivity** and **Memory Savings**. When using upscaling, keep **Downsample Images** enabled after it to keep the final image size and memory usage reasonable.
+## Add a Core ML model
+
+On-device AI upscaling and other Core ML image models are distributed separately rather than bundled with Mankai. By default, Mankai lists downloadable upscaling models from [Mankai Upscale](https://github.com/mankai-app/upscale) alongside any models already stored on your device.
+
+1. Open **Settings → Image Processing** and tap **+**.
+2. Under **Core ML**, choose a model from the list. Tags show whether a model is an **Upscale** model, its speed (**Fast**, **Medium**, or **Slow**), and whether it is **Local** or **Remote**.
+3. For an **Upscale** model, tap its row to adjust **Upscaling Sensitivity**. Higher sensitivity applies upscaling to larger images and uses more processing power and memory. Images already large enough for the display are left unchanged. General Core ML models process every page and have no extra settings.
+4. To add a custom Core ML model entry, tap **Core ML** at the bottom of the **Core ML** section, choose **URL** or **JSON**, enter the model metadata, and tap **Add**.
+
+:::note[On-demand model download]
+
+A **Remote** model downloads on your device the first time it processes a page. Once downloaded, it stays on your device and runs without a network connection. You can also place a model folder inside Mankai's `models` folder in the Files app to make it appear under **Core ML** as a **Local** model.
+
+:::
+
+Start with **Balanced** for **Upscaling Sensitivity** and **Memory Savings**. When using an upscaling model, keep **Downsample Images** enabled after it to keep the final image size and memory usage reasonable.
+
+To package or publish a custom Core ML model entry, see the [Image processor API](/api/image-processors/#core-ml-models).
 
 ## Change the processing order
 
@@ -41,7 +57,7 @@ Enabled processors run from top to bottom. Each processor receives the image pro
 2. Drag the reorder handles to arrange the processors.
 3. Tap **Done** when you finish.
 
-For upscaling followed by memory savings, place **4× Real-ESRGAN Upscaling** above **Downsample Images**. Add **Monochrome Tone** after them if you want to adjust the final page color.
+For upscaling followed by memory savings, place your upscaling model above **Downsample Images**. Add **Monochrome Tone** after them if you want to adjust the final page color.
 
 ## Add a remote image processor
 
@@ -55,7 +71,7 @@ A remote processor sends reader images to a server and uses the returned images 
 
 :::note[Remote server connection]
 
-Enter the base URL, such as `https://images.example.com/mankai`, rather than the `/process` endpoint. A server on your home network must be reachable from the device while you read. Only local processors can run without a connection to a processing server.
+Enter the base URL, such as `https://images.example.com/mankai`, rather than the `/process` endpoint. A server on your home network must be reachable from the device while you read. Built-in processors and downloaded Core ML models can run without a connection to a processing server.
 
 :::
 
@@ -78,13 +94,14 @@ To remove a processor, swipe its row and confirm **Remove**, or use **Remove** i
 ## If processing is slow or has no effect
 
 - Check that the processor is enabled and review its position in the list.
-- Upscaling skips images that are already large enough for the display. Try a lower-resolution page before increasing **Upscaling Sensitivity**.
-- If upscaling is slow, lower **Upscaling Sensitivity** or disable the processor. Keep **Downsample Images** enabled to reduce memory usage.
+- A remote Core ML model requires a network connection the first time it runs so Mankai can download it.
+- Upscaling models skip images that are already large enough for the display. Try a lower-resolution page before increasing **Upscaling Sensitivity**.
+- If a Core ML model is slow, choose a faster model, lower **Upscaling Sensitivity**, or disable the processor. Keep **Downsample Images** enabled to reduce memory usage.
 - For a remote processor, check the base URL, server availability, connection, and any required credentials.
 
 :::note[Original image fallback]
 
-Upscaling and remote processing can show the original page while processing finishes. If processing fails, Mankai keeps the original image available for reading.
+Core ML and remote processing can show the original page while processing finishes. If processing fails, Mankai keeps the original image available for reading.
 
 :::
 

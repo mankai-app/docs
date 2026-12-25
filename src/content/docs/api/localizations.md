@@ -5,7 +5,7 @@ sidebar:
   order: 8
 ---
 
-Use `localizations` to translate metadata in JavaScript plugins, Mankai Compatible servers, remote image processors, and MMA archives. Use a chapter group's `language` to identify the language of its pages.
+Use `localizations` to translate metadata in JavaScript plugins, Mankai Compatible servers, remote image processors, Core ML models, and MMA archives. Use a chapter group's `language` to identify the language of its pages.
 
 ## Language matching
 
@@ -46,6 +46,17 @@ interface RemoteLocalization {
   description?: string
   authors?: string[]
   repository?: string
+}
+```
+
+## Core ML model localizations
+
+Add `localizations` to a Core ML model's metadata JSON. Mankai uses the app language to select a metadata entry.
+
+```ts
+interface CoreMLModelLocalization {
+  name?: string
+  description?: string
 }
 ```
 

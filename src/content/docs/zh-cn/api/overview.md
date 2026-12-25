@@ -1,6 +1,6 @@
 ---
 title: API 参考
-description: 开发可与 Mankai 配合使用的 JavaScript 来源插件、Mankai 兼容服务器、编辑扩展和远程图片处理器，以及创建 MMA 书籍归档。
+description: 开发可与 Mankai 配合使用的 JavaScript 来源插件、Mankai 兼容服务器、编辑扩展、远程图片处理器和自定义 Core ML 模型，以及创建 MMA 书籍归档。
 sidebar:
   order: 1
 prev: false
@@ -14,14 +14,14 @@ Mankai 在内部使用插件与来源交互。HTTP 来源需要实现可供 Mank
 
 ## 选择集成方式
 
-| 开发目标                   | 参考文档                                          | 提供的功能                                                                    |
-| :------------------------- | :------------------------------------------------ | :---------------------------------------------------------------------------- |
-| 用于 Mankai 的链接和二维码 | [深层链接](/zh-cn/api/deep-links/)                | 用于添加来源、打开漫画详情和配置同步的 URL 格式。                             |
-| JavaScript 来源            | [JavaScript 插件](/zh-cn/api/javascript-plugins/) | 使用 JSON 清单和回调实现浏览、搜索、漫画详情、章节和图片获取。                |
-| Mankai 兼容漫画服务器      | [Mankai 兼容 API](/zh-cn/api/http-api/)           | 通过 Mankai HTTP 插件调用的兼容 HTTP 端点提供浏览、认证、搜索和书库更新检查。 |
-| Mankai 兼容来源的编辑功能  | [编辑器 API](/zh-cn/api/editor-api/)              | 通过可选端点扩展 Mankai 兼容 API，管理漫画、章节组、章节、封面和页面图片。    |
-| 远程图片处理服务           | [图片处理器 API](/zh-cn/api/image-processors/)    | 通过可配置的 HTTP 服务处理阅读器图片，并可选择启用 JWT 认证。                 |
-| 可移植的书籍归档           | [MMA 格式](/zh-cn/api/mma-format/)                | 以 ZIP 归档保存书籍元数据、章节组和页面图片。                                 |
+| 开发目标                      | 参考文档                                          | 提供的功能                                                                               |
+| :---------------------------- | :------------------------------------------------ | :--------------------------------------------------------------------------------------- |
+| 用于 Mankai 的链接和二维码    | [深层链接](/zh-cn/api/deep-links/)                | 用于添加来源、打开漫画详情和配置同步的 URL 格式。                                        |
+| JavaScript 来源               | [JavaScript 插件](/zh-cn/api/javascript-plugins/) | 使用 JSON 清单和回调实现浏览、搜索、漫画详情、章节和图片获取。                           |
+| Mankai 兼容漫画服务器         | [Mankai 兼容 API](/zh-cn/api/http-api/)           | 通过 Mankai HTTP 插件调用的兼容 HTTP 端点提供浏览、认证、搜索和书库更新检查。            |
+| Mankai 兼容来源的编辑功能     | [编辑器 API](/zh-cn/api/editor-api/)              | 通过可选端点扩展 Mankai 兼容 API，管理漫画、章节组、章节、封面和页面图片。               |
+| 远程图片处理器或 Core ML 模型 | [图片处理器 API](/zh-cn/api/image-processors/)    | 支持可选 JWT 认证的可配置 HTTP 图片处理服务，以及自定义 Core ML 模型的元数据与打包规范。 |
+| 可移植的书籍归档              | [MMA 格式](/zh-cn/api/mma-format/)                | 以 ZIP 归档保存书籍元数据、章节组和页面图片。                                            |
 
 如需在来源或归档中提供多语言内容，请参阅[本地化](/zh-cn/api/localizations/)。
 
