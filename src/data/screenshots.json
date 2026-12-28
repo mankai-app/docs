@@ -606,5 +606,233 @@
         "height": 2007
       }
     }
+  },
+  "library-manage-collections": {
+    "phone": {
+      "light": {
+        "src": "/screenshots/en/guides/library-manage-collections-phone-light.webp",
+        "width": 1206,
+        "height": 2622
+      },
+      "dark": {
+        "src": "/screenshots/en/guides/library-manage-collections-phone-dark.webp",
+        "width": 1206,
+        "height": 2622
+      }
+    },
+    "tablet": {
+      "dark": {
+        "src": "/screenshots/en/guides/library-manage-collections-tablet-dark.webp",
+        "width": 2360,
+        "height": 1640
+      },
+      "light": {
+        "src": "/screenshots/en/guides/library-manage-collections-tablet-light.webp",
+        "width": 2360,
+        "height": 1640
+      }
+    },
+    "duo": {
+      "light": {
+        "src": "/screenshots/en/guides/library-manage-collections-duo-light.webp",
+        "width": 2853,
+        "height": 2007
+      },
+      "dark": {
+        "src": "/screenshots/en/guides/library-manage-collections-duo-dark.webp",
+        "width": 2853,
+        "height": 2007
+      }
+    }
+  },
+  "image-processing-add": {
+    "phone": {
+      "light": {
+        "src": "/screenshots/en/guides/image-processing-add-phone-light.webp",
+        "width": 1206,
+        "height": 2622
+      },
+      "dark": {
+        "src": "/screenshots/en/guides/image-processing-add-phone-dark.webp",
+        "width": 1206,
+        "height": 2622
+      }
+    },
+    "tablet": {
+      "light": {
+        "src": "/screenshots/en/guides/image-processing-add-tablet-light.webp",
+        "width": 2360,
+        "height": 1640
+      },
+      "dark": {
+        "src": "/screenshots/en/guides/image-processing-add-tablet-dark.webp",
+        "width": 2360,
+        "height": 1640
+      }
+    },
+    "duo": {
+      "dark": {
+        "src": "/screenshots/en/guides/image-processing-add-duo-dark.webp",
+        "width": 2853,
+        "height": 2007
+      },
+      "light": {
+        "src": "/screenshots/en/guides/image-processing-add-duo-light.webp",
+        "width": 2853,
+        "height": 2007
+      }
+    }
+  },
+  "sources-wifi-upload": {
+    "phone": {
+      "light": {
+        "src": "/screenshots/en/guides/sources-wifi-upload-phone-light.webp",
+        "width": 1206,
+        "height": 2622
+      },
+      "dark": {
+        "src": "/screenshots/en/guides/sources-wifi-upload-phone-dark.webp",
+        "width": 1206,
+        "height": 2622
+      }
+    },
+    "tablet": {
+      "dark": {
+        "src": "/screenshots/en/guides/sources-wifi-upload-tablet-dark.webp",
+        "width": 2360,
+        "height": 1640
+      },
+      "light": {
+        "src": "/screenshots/en/guides/sources-wifi-upload-tablet-light.webp",
+        "width": 2360,
+        "height": 1640
+      }
+    },
+    "duo": {
+      "dark": {
+        "src": "/screenshots/en/guides/sources-wifi-upload-duo-dark.webp",
+        "width": 2853,
+        "height": 2007
+      },
+      "light": {
+        "src": "/screenshots/en/guides/sources-wifi-upload-duo-light.webp",
+        "width": 2853,
+        "height": 2007
+      }
+    }
+  },
+  "sources-import-url": {
+    "phone": {
+      "dark": {
+        "src": "/screenshots/en/guides/sources-import-url-phone-dark.webp",
+        "width": 1206,
+        "height": 2622
+      },
+      "light": {
+        "src": "/screenshots/en/guides/sources-import-url-phone-light.webp",
+        "width": 1206,
+        "height": 2622
+      }
+    },
+    "tablet": {
+      "dark": {
+        "src": "/screenshots/en/guides/sources-import-url-tablet-dark.webp",
+        "width": 2360,
+        "height": 1640
+      },
+      "light": {
+        "src": "/screenshots/en/guides/sources-import-url-tablet-light.webp",
+        "width": 2360,
+        "height": 1640
+      }
+    },
+    "duo": {
+      "light": {
+        "src": "/screenshots/en/guides/sources-import-url-duo-light.webp",
+        "width": 2853,
+        "height": 2007
+      },
+      "dark": {
+        "src": "/screenshots/en/guides/sources-import-url-duo-dark.webp",
+        "width": 2853,
+        "height": 2007
+      }
+    }
+  },
+  "settings-overview": {
+    "phone": {
+      "dark": {
+        "src": "/screenshots/en/guides/settings-overview-phone-dark.webp",
+        "width": 1206,
+        "height": 2622
+      },
+      "light": {
+        "src": "/screenshots/en/guides/settings-overview-phone-light.webp",
+        "width": 1206,
+        "height": 2622
+      }
+    },
+    "tablet": {
+      "light": {
+        "src": "/screenshots/en/guides/settings-overview-tablet-light.webp",
+        "width": 2360,
+        "height": 1640
+      },
+      "dark": {
+        "src": "/screenshots/en/guides/settings-overview-tablet-dark.webp",
+        "width": 2360,
+        "height": 1640
+      }
+    },
+    "duo": {
+      "light": {
+        "src": "/screenshots/en/guides/settings-overview-duo-light.webp",
+        "width": 2853,
+        "height": 2007
+      },
+      "dark": {
+        "src": "/screenshots/en/guides/settings-overview-duo-dark.webp",
+        "width": 2853,
+        "height": 2007
+      }
+    }
+  },
+  "reading-history": {
+    "phone": {
+      "light": {
+        "src": "/screenshots/en/guides/reading-history-phone-light.webp",
+        "width": 1206,
+        "height": 2622
+      },
+      "dark": {
+        "src": "/screenshots/en/guides/reading-history-phone-dark.webp",
+        "width": 1206,
+        "height": 2622
+      }
+    },
+    "tablet": {
+      "light": {
+        "src": "/screenshots/en/guides/reading-history-tablet-light.webp",
+        "width": 2360,
+        "height": 1640
+      },
+      "dark": {
+        "src": "/screenshots/en/guides/reading-history-tablet-dark.webp",
+        "width": 2360,
+        "height": 1640
+      }
+    },
+    "duo": {
+      "light": {
+        "src": "/screenshots/en/guides/reading-history-duo-light.webp",
+        "width": 2853,
+        "height": 2007
+      },
+      "dark": {
+        "src": "/screenshots/en/guides/reading-history-duo-dark.webp",
+        "width": 2853,
+        "height": 2007
+      }
+    }
   }
 }

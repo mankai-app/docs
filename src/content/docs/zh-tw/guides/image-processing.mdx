@@ -39,6 +39,13 @@ import DeviceScreenshots from '@/components/DeviceScreenshots.astro'
 3. 對於**放大**模型，點一下其所在列即可調整**圖片放大敏感度**。提高敏感度會讓更大的圖片也參與放大，並使用更多運算資源和記憶體。已足以配合螢幕顯示的圖片不會放大。通用 Core ML 模型會處理每一頁，沒有額外設定。
 4. 若要新增自訂 Core ML 模型項目，請點一下 **Core ML** 區塊底部的 **Core ML**，選擇**網址**或 **JSON**，輸入模型中繼資料後點一下**新增**。
 
+<DeviceScreenshots
+  id="image-processing-add"
+  title="新增圖片處理器"
+  caption="新增圖片處理器選擇面板，顯示內置處理器和 Core ML 放大模型。"
+  lang="zh-tw"
+/>
+
 :::note[按需下載]
 
 **遠端**模型會在首次處理頁面時自動下載到裝置上。下載完成後，模型會保留在裝置上，之後無需網路連線即可執行。你也可以在「檔案」App 中將模型資料夾直接放入 Mankai 的 `models` 資料夾，使其以**本機**模型顯示在 **Core ML** 清單中。

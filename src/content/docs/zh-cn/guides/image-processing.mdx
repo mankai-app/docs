@@ -39,6 +39,13 @@ import DeviceScreenshots from '@/components/DeviceScreenshots.astro'
 3. 对于**放大**模型，轻点其所在行即可调整**图片放大灵敏度**。提高灵敏度会让更大的图片也参与放大，并占用更多计算资源和内存。已足够适配屏幕的图片不会被放大。通用 Core ML 模型会处理每一页，没有额外设置。
 4. 如需添加自定义 Core ML 模型条目，请轻点 **Core ML** 分区底部的 **Core ML**，选择 **URL** 或 **JSON**，输入模型元数据后轻点**添加**。
 
+<DeviceScreenshots
+  id="image-processing-add"
+  title="添加图片处理器"
+  caption="添加图片处理器选择面板，显示内置处理器和 Core ML 放大模型。"
+  lang="zh-cn"
+/>
+
 :::note[按需下载]
 
 **远程**模型会在首次处理页面时自动下载到设备上。下载完成后，模型会保留在设备上，之后无需网络连接即可运行。你也可以在“文件”应用中将模型文件夹直接放入 Mankai 的 `models` 文件夹，使其以**本地**模型出现在 **Core ML** 列表中。
