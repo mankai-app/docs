@@ -57,6 +57,9 @@ export default defineConfig({
         },
       ],
       plugins: [starlightThemeRapide()],
+      components: {
+        ThemeSelect: '@astrojs/starlight/components/ThemeSelect.astro',
+      },
       locales: {
         root: { label: 'English', lang: 'en' },
         ja: { label: '日本語', lang: 'ja' },

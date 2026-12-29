@@ -7,17 +7,20 @@
   --sl-color-accent: var(--mankai-sakura);
   --sl-color-accent-high: #ffb4b0;
 }
+
 :root[data-theme='light'],
 [data-theme='light'] ::backdrop {
   --sl-color-accent-low: #fff0ef;
   --sl-color-accent: #b74650;
   --sl-color-accent-high: #922f3a;
 }
+
 .sl-link-button.primary {
   background-color: var(--sl-color-accent-low);
   border-color: var(--mankai-sakura);
   color: var(--sl-color-accent-high);
 }
+
 .sl-link-button.primary:is(:hover, :focus-visible) {
   background-color: color-mix(
     in srgb,
@@ -27,53 +30,78 @@
   border-color: var(--sl-color-accent-high);
   color: var(--sl-color-accent-high);
 }
-/* Keep the language picker available on splash pages without a mobile sidebar. */
+
+/* Keep the theme and language pickers available on splash pages without a mobile sidebar. */
 @media (max-width: 49.999rem) {
   :root:not([data-has-sidebar]) .header {
-    gap: 0.5rem;
+    gap: 0.75rem;
   }
+
   :root:not([data-has-sidebar]) .header .title-wrapper {
     flex-shrink: 0;
+    margin-inline-end: auto;
   }
+
   :root:not([data-has-sidebar]) .header .right-group {
     display: flex;
+    gap: 0.75rem;
   }
+
   :root:not([data-has-sidebar]) .header .right-group .social-icons {
     display: none;
   }
-  :root:not([data-has-sidebar]) starlight-rapide-theme-select button {
-    margin-inline: 0;
-    padding-inline: 0.5rem;
-  }
+
   .hero > .hero-html {
     width: min(100%, 20rem);
   }
 }
+
 .screenshot-light {
   display: block;
 }
+
 .screenshot-dark {
   display: none;
 }
+
 :root[data-theme='dark'] .screenshot-light {
   display: none;
 }
+
 :root[data-theme='dark'] .screenshot-dark {
   display: block;
 }
+
 .hero:has(> .hero-html > .hero-screenshots) {
   padding-block-end: 0.75rem;
 }
+
 .hero-screenshots {
   width: 100%;
   aspect-ratio: 1173 / 920;
   background: url('/screenshots/hero-light.webp') center / contain no-repeat;
   filter: drop-shadow(0 0.4rem 0.5rem rgb(0 0 0 / 15%));
 }
+
 :root[data-theme='dark'] .hero-screenshots {
   background-image: url('/screenshots/hero-dark.webp');
 }
-/* Size language names by their rendered text, including Japanese and Chinese. */
+
+/* Restore header spacing that starlight-theme-rapide zeroes for its custom toggle. */
+header.header .right-group {
+  gap: 1rem;
+}
+
+header.header starlight-theme-select label {
+  --sl-label-icon-size: 1rem;
+}
+
+header.header starlight-theme-select label:is(:hover, :focus-within) {
+  color: var(--sl-color-accent-high);
+}
+
+/* Size header select menus by their rendered text, including Japanese and Chinese. */
+header.header starlight-theme-select select,
 header.header starlight-lang-select select {
   width: auto;
 }
