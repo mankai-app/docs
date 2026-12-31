@@ -207,17 +207,17 @@ interface LoginCookie {
 
 鍵與函式簽名如下。
 
-| 鍵                 | 函式簽名                                                                             | 回傳值                                     |
-| :----------------- | :----------------------------------------------------------------------------------- | :----------------------------------------- |
-| `isOnline`         | `isOnline()`                                                                         | `boolean`                                  |
-| `getSuggestion`    | `getSuggestion(query)`                                                               | `string[]`                                 |
-| `search`           | `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)` | `Manga[]`                                  |
-| `getList`          | `getList(page, genre?, status?, customGenre?, sortBy?, customSort?)`                 | `Manga[]`                                  |
-| `getMangas`        | `getMangas(ids)`                                                                     | `Manga[]`                                  |
-| `getMangaUpdates`  | `getMangaUpdates(mangas)`                                                            | `MangaUpdate[]` 中繼資料局部更新與更新標記 |
-| `getDetailedManga` | `getDetailedManga(id)`                                                               | `DetailedManga`                            |
-| `getChapter`       | `getChapter(manga, chapter)`                                                         | `ChapterImage[]`                           |
-| `getImage`         | `getImage(url)`                                                                      | Base64 圖片資料或圖片代理請求物件          |
+| 鍵                 | 函式簽名                                                                             | 回傳值                                                             |
+| :----------------- | :----------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
+| `isOnline`         | `isOnline()`                                                                         | `boolean`                                                          |
+| `getSuggestion`    | `getSuggestion(query)`                                                               | `string[]`                                                         |
+| `search`           | `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)` | `Manga[]`                                                          |
+| `getList`          | `getList(page, genre?, status?, customGenre?, sortBy?, customSort?)`                 | `Manga[]`                                                          |
+| `getMangas`        | `getMangas(ids)`                                                                     | `Manga[]`                                                          |
+| `getMangaUpdates`  | `getMangaUpdates(mangas)`                                                            | 包含更新標記、中繼資料局部更新與進度更新的 `MangaUpdateResponse[]` |
+| `getDetailedManga` | `getDetailedManga(id)`                                                               | `DetailedManga`                                                    |
+| `getChapter`       | `getChapter(manga, chapter)`                                                         | `ChapterImage[]`                                                   |
+| `getImage`         | `getImage(url)`                                                                      | Base64 圖片資料或圖片代理請求物件                                  |
 
 以下說明各參數與回傳結果。
 
@@ -253,26 +253,42 @@ export default async function getSuggestion(query) {
 
 ### `getMangaUpdates(mangas)`
 
-每個請求條目包含漫畫 ID 和 Mankai 目前已知的最新章節。此回呼讓外掛模組控制更新行為。如果希望使用 Mankai 預設的批次比較方式，請省略 `mangaUpdates` 能力。
+每個請求條目包含漫畫 ID、Mankai 目前已知的最新章節，以及在該漫畫存在本機閱讀進度時的可選 `progress`（包含 `chapterId`、可選的 `chapterTitle`、從 0 開始的 `chapterIndex` 以及 `chapterCount`）。此回呼讓外掛模組控制更新行為。如果希望使用 Mankai 預設的批次比較方式，請省略 `mangaUpdates` 能力。
 
 ```ts
+interface MangaUpdateProgressRequest {
+  chapterId: string
+  chapterTitle?: string
+  chapterIndex: number
+  chapterCount: number
+}
+
 interface MangaUpdateRequest {
   id: string
   latestChapter: Chapter
+  progress?: MangaUpdateProgressRequest
 }
 ```
 
-回傳 `MangaUpdate[]`。每個結果必須包含 `id` 和 `updates`。Mankai 僅根據 `updates` 的值決定是否將已儲存的漫畫標記為有更新。Mankai 會根據所有回傳結果更新中繼資料，包括 `updates` 為 `false` 的結果。
+回傳 `MangaUpdateResponse[]`。每個結果必須包含 `id` 和 `updates`。Mankai 僅根據 `updates` 的值決定是否將已儲存的漫畫標記為有更新。需要更新中繼資料時請包含 `manga`（即使 `updates` 為 `false` 也會更新），省略則保留現有快照。需要更新現有本機閱讀進度的 `chapterIndex` 或 `chapterCount` 時請包含 `progress`。
 
 :::note[局部更新]
 
-其餘屬性用於局部更新。Mankai 只將非 `null` 屬性套用到現有的本機漫畫快照。省略或設為 `null` 的屬性會保留現有值。只有 `updates` 為 `true` 時，Mankai 才會將 `latestChapter` 儲存為下次檢查更新的比較基準。回應中未包含的漫畫保持不變。
+提供 `manga` 時必須包含其 `id`，`manga` 上的其餘屬性用於局部更新。Mankai 只將非 `null` 屬性套用到現有的本機漫畫快照，省略或設為 `null` 的屬性會保留現有值。只有 `updates` 為 `true` 時，Mankai 才會將 `manga.latestChapter` 儲存為下次檢查更新的比較基準。對於 `progress`，只有當該漫畫已有已儲存的閱讀進度時，Mankai 才會套用非 `null` 且非負的 `chapterIndex` 和 `chapterCount`；省略、`null` 或負值會保留現有值。回應中未包含的漫畫保持不變。
 
 :::
 
 ```ts
-interface MangaUpdate extends Manga {
+interface MangaUpdateProgressResponse {
+  chapterIndex?: number
+  chapterCount?: number
+}
+
+interface MangaUpdateResponse {
+  id: string
   updates: boolean
+  manga?: Manga
+  progress?: MangaUpdateProgressResponse
 }
 ```
 
@@ -288,7 +304,7 @@ export default async function getMangaUpdates(mangas) {
 }
 ```
 
-例如，外掛模組可以回傳 `{ id: "completed-series", updates: false, status: 2 }`，只更新狀態而不顯示未讀更新。
+例如，外掛模組可以回傳 `{ id: "completed-series", updates: false, manga: { id: "completed-series", status: 2 } }`，只更新狀態而不顯示未讀更新；也可以包含 `progress: { chapterCount: 24 }` 來更新現有閱讀進度的章節總數。
 
 ### `getDetailedManga(id)`
 

@@ -256,16 +256,24 @@ type MangaRequest = string[] // Array of manga IDs
 
 ### `POST /manga/updates`
 
-根据 Mankai 当前已知的最新章节批量检查漫画更新。
+根据 Mankai 当前已知的最新章节批量检查漫画更新。当漫画存在本地阅读进度时，每个请求条目还会包含可选的 `progress`（包含 `chapterId`、可选的 `chapterTitle`、从 0 开始的 `chapterIndex` 以及 `chapterCount`）。
 
 此端点让服务器控制更新行为。如果希望使用 Mankai 默认的批量比较方式，请省略 `mangaUpdates` 能力。
 
 **请求体**
 
 ```ts
+interface MangaUpdateProgressRequest {
+  chapterId: string
+  chapterTitle?: string
+  chapterIndex: number
+  chapterCount: number
+}
+
 interface MangaUpdateRequest {
   id: string
   latestChapter: Chapter
+  progress?: MangaUpdateProgressRequest
 }
 
 type MangaUpdatesRequest = MangaUpdateRequest[]
@@ -273,20 +281,28 @@ type MangaUpdatesRequest = MangaUpdateRequest[]
 
 **响应 — `200 OK`**
 
-返回 `MangaUpdate[]`。每个结果必须包含 `id` 和 `updates`。Mankai 仅根据 `updates` 的值决定是否将已保存的漫画标记为有更新。Mankai 会根据所有返回结果刷新元数据，包括 `updates` 为 `false` 的结果。
+返回 `MangaUpdateResponse[]`。每个结果必须包含 `id` 和 `updates`。Mankai 仅根据 `updates` 的值决定是否将已保存的漫画标记为有更新。需要刷新元数据时请包含 `manga`（即使 `updates` 为 `false` 也会刷新），省略则保留现有快照。需要更新现有本地阅读进度的 `chapterIndex` 或 `chapterCount` 时请包含 `progress`。
 
 :::note[局部更新]
 
-其余属性用于局部更新。Mankai 只将非 `null` 属性应用到现有的本地漫画快照。省略或设为 `null` 的属性会保留现有值。只有 `updates` 为 `true` 时，Mankai 才会将 `latestChapter` 保存为下次检查更新的比较基准。响应中未包含的漫画保持不变。
+提供 `manga` 时必须包含其 `id`，`manga` 上的其余属性用于局部更新。Mankai 只将非 `null` 属性应用到现有的本地漫画快照，省略或设为 `null` 的属性会保留现有值。只有 `updates` 为 `true` 时，Mankai 才会将 `manga.latestChapter` 保存为下次检查更新的比较基准。对于 `progress`，只有当该漫画已有已保存的阅读进度时，Mankai 才会应用非 `null` 且非负的 `chapterIndex` 和 `chapterCount`；省略、`null` 或负值会保留现有值。响应中未包含的漫画保持不变。
 
 :::
 
 ```ts
-interface MangaUpdate extends Manga {
-  updates: boolean
+interface MangaUpdateProgressResponse {
+  chapterIndex?: number
+  chapterCount?: number
 }
 
-type MangaUpdatesResponse = MangaUpdate[]
+interface MangaUpdateResponse {
+  id: string
+  updates: boolean
+  manga?: Manga
+  progress?: MangaUpdateProgressResponse
+}
+
+type MangaUpdatesResponse = MangaUpdateResponse[]
 ```
 
 ```json
@@ -294,15 +310,24 @@ type MangaUpdatesResponse = MangaUpdate[]
   {
     "id": "ongoing-series",
     "updates": true,
-    "latestChapter": {
-      "id": "24",
-      "title": "Chapter 24"
+    "manga": {
+      "id": "ongoing-series",
+      "latestChapter": {
+        "id": "24",
+        "title": "Chapter 24"
+      }
+    },
+    "progress": {
+      "chapterCount": 24
     }
   },
   {
     "id": "completed-series",
     "updates": false,
-    "status": 2
+    "manga": {
+      "id": "completed-series",
+      "status": 2
+    }
   }
 ]
 ```

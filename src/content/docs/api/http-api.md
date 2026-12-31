@@ -252,16 +252,24 @@ Returns the same `MangaListResponse` shape as [`GET /manga`](#get-manga).
 
 ### `POST /manga/updates`
 
-Check a batch of manga against the latest chapters currently known by Mankai.
+Check a batch of manga against the latest chapters currently known by Mankai. Each request entry also includes optional local reading `progress` (`chapterId`, optional `chapterTitle`, 0-based `chapterIndex`, and `chapterCount`) when the manga has saved progress.
 
 This endpoint lets the server control update behavior. Exclude the `mangaUpdates` capability when the server should use Mankai's default batch comparison instead.
 
 **Request body**
 
 ```ts
+interface MangaUpdateProgressRequest {
+  chapterId: string
+  chapterTitle?: string
+  chapterIndex: number
+  chapterCount: number
+}
+
 interface MangaUpdateRequest {
   id: string
   latestChapter: Chapter
+  progress?: MangaUpdateProgressRequest
 }
 
 type MangaUpdatesRequest = MangaUpdateRequest[]
@@ -269,20 +277,28 @@ type MangaUpdatesRequest = MangaUpdateRequest[]
 
 **Response — `200 OK`**
 
-Return a `MangaUpdate[]`. Every result must include `id` and `updates`. The `updates` flag alone controls whether Mankai marks the saved manga as updated. Metadata is refreshed for every returned result, including results where `updates` is `false`.
+Return a `MangaUpdateResponse[]`. Every result must include `id` and `updates`. The `updates` flag alone controls whether Mankai marks the saved manga as updated. Include `manga` to refresh metadata, including when `updates` is `false`, or omit it to leave the existing snapshot unchanged. Include `progress` to update `chapterIndex` or `chapterCount` on an existing local reading progress entry.
 
 :::note[Partial updates]
 
-All other properties are patches. Mankai applies only non-null properties to its existing local manga snapshot. Omitted and `null` properties leave the existing value unchanged. `latestChapter` advances the saved update-check baseline only when `updates` is `true`. Results omitted from the response are left unchanged.
+When `manga` is provided, include its `id`; all other properties on `manga` are patches. Mankai applies only non-null properties to its existing local manga snapshot, leaving omitted and `null` properties unchanged. `manga.latestChapter` advances the saved update-check baseline only when `updates` is `true`. For `progress`, Mankai applies non-null, non-negative `chapterIndex` and `chapterCount` values only when the manga already has saved reading progress; omitted, `null`, or negative values leave the existing value unchanged. Results omitted from the response are left unchanged.
 
 :::
 
 ```ts
-interface MangaUpdate extends Manga {
-  updates: boolean
+interface MangaUpdateProgressResponse {
+  chapterIndex?: number
+  chapterCount?: number
 }
 
-type MangaUpdatesResponse = MangaUpdate[]
+interface MangaUpdateResponse {
+  id: string
+  updates: boolean
+  manga?: Manga
+  progress?: MangaUpdateProgressResponse
+}
+
+type MangaUpdatesResponse = MangaUpdateResponse[]
 ```
 
 ```json
@@ -290,15 +306,24 @@ type MangaUpdatesResponse = MangaUpdate[]
   {
     "id": "ongoing-series",
     "updates": true,
-    "latestChapter": {
-      "id": "24",
-      "title": "Chapter 24"
+    "manga": {
+      "id": "ongoing-series",
+      "latestChapter": {
+        "id": "24",
+        "title": "Chapter 24"
+      }
+    },
+    "progress": {
+      "chapterCount": 24
     }
   },
   {
     "id": "completed-series",
     "updates": false,
-    "status": 2
+    "manga": {
+      "id": "completed-series",
+      "status": 2
+    }
   }
 ]
 ```

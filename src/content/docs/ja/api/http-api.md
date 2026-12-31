@@ -254,16 +254,24 @@ type MangaRequest = string[] // Array of manga IDs
 
 ### `POST /manga/updates`
 
-複数の漫画について、Mankai が現在把握している最新チャプターと比較して更新を確認します。
+複数の漫画について、Mankai が現在把握している最新チャプターと比較して更新を確認します。保存済みの読書進捗がある場合は、各リクエスト項目に `progress`（`chapterId`、任意の `chapterTitle`、0 始まりの `chapterIndex`、`chapterCount`）も含まれます。
 
 このエンドポイントでは、更新の判定をサーバー側で制御できます。Mankai の標準の一括比較を使用する場合は、`mangaUpdates` 機能を含めないでください。
 
 **リクエストボディ**
 
 ```ts
+interface MangaUpdateProgressRequest {
+  chapterId: string
+  chapterTitle?: string
+  chapterIndex: number
+  chapterCount: number
+}
+
 interface MangaUpdateRequest {
   id: string
   latestChapter: Chapter
+  progress?: MangaUpdateProgressRequest
 }
 
 type MangaUpdatesRequest = MangaUpdateRequest[]
@@ -271,20 +279,28 @@ type MangaUpdatesRequest = MangaUpdateRequest[]
 
 **レスポンス — `200 OK`**
 
-`MangaUpdate[]` を返してください。各結果には必ず `id` と `updates` を含めます。保存済みの漫画を更新ありとするかどうかは、`updates` フラグだけで決まります。`updates` が `false` の結果も含め、返されたすべての結果についてメタデータが更新されます。
+`MangaUpdateResponse[]` を返してください。各結果には必ず `id` と `updates` を含めます。保存済みの漫画を更新ありとするかどうかは、`updates` フラグだけで決まります。`updates` が `false` の結果も含め、メタデータを更新したい場合は `manga` を含め、既存のデータを維持する場合は省略します。保存済みの読書進捗の `chapterIndex` や `chapterCount` を更新する場合は `progress` を含めます。
 
 :::note[部分的な更新]
 
-それ以外のプロパティは部分的な更新として扱われます。Mankai は既存のローカル漫画データに対し、`null` 以外のプロパティだけを適用します。省略されたプロパティと `null` のプロパティは、既存の値を変更しません。`latestChapter` が次回の更新確認の比較基準として保存されるのは、`updates` が `true` の場合のみです。レスポンスに含まれない漫画のデータは変更されません。
+`manga` を指定する場合は `id` を含めてください。`manga` のそれ以外のプロパティは部分的な更新として扱われ、Mankai は既存のローカル漫画データに対し `null` 以外のプロパティだけを適用します（省略または `null` のプロパティは既存の値を変更しません）。`manga.latestChapter` が次回の更新確認の比較基準として保存されるのは、`updates` が `true` の場合のみです。`progress` については、対象の漫画に保存済みの読書進捗がある場合に限り、`null` 以外かつ 0 以上の `chapterIndex` および `chapterCount` を適用します（省略、`null`、または負の値は既存の値を変更しません）。レスポンスに含まれない漫画のデータは変更されません。
 
 :::
 
 ```ts
-interface MangaUpdate extends Manga {
-  updates: boolean
+interface MangaUpdateProgressResponse {
+  chapterIndex?: number
+  chapterCount?: number
 }
 
-type MangaUpdatesResponse = MangaUpdate[]
+interface MangaUpdateResponse {
+  id: string
+  updates: boolean
+  manga?: Manga
+  progress?: MangaUpdateProgressResponse
+}
+
+type MangaUpdatesResponse = MangaUpdateResponse[]
 ```
 
 ```json
@@ -292,15 +308,24 @@ type MangaUpdatesResponse = MangaUpdate[]
   {
     "id": "ongoing-series",
     "updates": true,
-    "latestChapter": {
-      "id": "24",
-      "title": "Chapter 24"
+    "manga": {
+      "id": "ongoing-series",
+      "latestChapter": {
+        "id": "24",
+        "title": "Chapter 24"
+      }
+    },
+    "progress": {
+      "chapterCount": 24
     }
   },
   {
     "id": "completed-series",
     "updates": false,
-    "status": 2
+    "manga": {
+      "id": "completed-series",
+      "status": 2
+    }
   }
 ]
 ```

@@ -201,17 +201,17 @@ interface LoginCookie {
 
 キーと関数シグネチャは次のとおりです。
 
-| キー               | 関数シグネチャ                                                                       | 戻り値                                                        |
-| :----------------- | :----------------------------------------------------------------------------------- | :------------------------------------------------------------ |
-| `isOnline`         | `isOnline()`                                                                         | `boolean`                                                     |
-| `getSuggestion`    | `getSuggestion(query)`                                                               | `string[]`                                                    |
-| `search`           | `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)` | `Manga[]`                                                     |
-| `getList`          | `getList(page, genre?, status?, customGenre?, sortBy?, customSort?)`                 | `Manga[]`                                                     |
-| `getMangas`        | `getMangas(ids)`                                                                     | `Manga[]`                                                     |
-| `getMangaUpdates`  | `getMangaUpdates(mangas)`                                                            | メタデータの差分と更新フラグを持つ `MangaUpdate[]`            |
-| `getDetailedManga` | `getDetailedManga(id)`                                                               | `DetailedManga`                                               |
-| `getChapter`       | `getChapter(manga, chapter)`                                                         | `ChapterImage[]`                                              |
-| `getImage`         | `getImage(url)`                                                                      | Base64 画像データ、または画像プロキシリクエストのオブジェクト |
+| キー               | 関数シグネチャ                                                                       | 戻り値                                                               |
+| :----------------- | :----------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| `isOnline`         | `isOnline()`                                                                         | `boolean`                                                            |
+| `getSuggestion`    | `getSuggestion(query)`                                                               | `string[]`                                                           |
+| `search`           | `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)` | `Manga[]`                                                            |
+| `getList`          | `getList(page, genre?, status?, customGenre?, sortBy?, customSort?)`                 | `Manga[]`                                                            |
+| `getMangas`        | `getMangas(ids)`                                                                     | `Manga[]`                                                            |
+| `getMangaUpdates`  | `getMangaUpdates(mangas)`                                                            | 更新フラグ・メタデータの差分・進捗更新を含む `MangaUpdateResponse[]` |
+| `getDetailedManga` | `getDetailedManga(id)`                                                               | `DetailedManga`                                                      |
+| `getChapter`       | `getChapter(manga, chapter)`                                                         | `ChapterImage[]`                                                     |
+| `getImage`         | `getImage(url)`                                                                      | Base64 画像データ、または画像プロキシリクエストのオブジェクト        |
 
 各引数と戻り値の詳細を以下に説明します。
 
@@ -247,26 +247,42 @@ export default async function getSuggestion(query) {
 
 ### `getMangaUpdates(mangas)`
 
-各リクエスト項目には、漫画の ID と、Mankai が現在把握している最新チャプターが含まれます。このコールバックで、プラグイン側から更新動作を制御できます。Mankai の標準の一括比較を使う場合は、`mangaUpdates` 機能を指定しないでください。
+各リクエスト項目には、漫画の ID と、Mankai が現在把握している最新チャプターが含まれます。保存済みの読書進捗がある場合は、現在のチャプター情報を含む `progress`（`chapterId`、任意の `chapterTitle`、0 始まりの `chapterIndex`、`chapterCount`）も含まれます。このコールバックで、プラグイン側から更新動作を制御できます。Mankai の標準の一括比較を使う場合は、`mangaUpdates` 機能を指定しないでください。
 
 ```ts
+interface MangaUpdateProgressRequest {
+  chapterId: string
+  chapterTitle?: string
+  chapterIndex: number
+  chapterCount: number
+}
+
 interface MangaUpdateRequest {
   id: string
   latestChapter: Chapter
+  progress?: MangaUpdateProgressRequest
 }
 ```
 
-`MangaUpdate[]` を返します。各結果には `id` と `updates` が必要です。保存済みの漫画を更新ありとするかどうかは、`updates` フラグだけで決まります。メタデータは、`updates` が `false` の結果も含め、返されたすべての結果で更新されます。
+`MangaUpdateResponse[]` を返します。各結果には `id` と `updates` が必要です。保存済みの漫画を更新ありとするかどうかは、`updates` フラグだけで決まります。`updates` が `false` の結果も含め、メタデータを更新したい場合は `manga` を含め、既存のデータを維持する場合は省略します。保存済みの読書進捗の `chapterIndex` や `chapterCount` を更新する場合は `progress` を含めます。
 
 :::note[部分的な更新]
 
-それ以外のプロパティは部分的な更新として扱われます。Mankai は既存のローカル漫画データに対し、`null` 以外のプロパティだけを適用します。省略されたプロパティと `null` のプロパティは、既存の値を変更しません。`latestChapter` が次回の更新確認の比較基準として保存されるのは、`updates` が `true` の場合のみです。レスポンスに含まれない漫画のデータは変更されません。
+`manga` を指定する場合は `id` を含めてください。`manga` のそれ以外のプロパティは部分的な更新として扱われ、Mankai は既存のローカル漫画データに対し `null` 以外のプロパティだけを適用します（省略または `null` のプロパティは既存の値を変更しません）。`manga.latestChapter` が次回の更新確認の比較基準として保存されるのは、`updates` が `true` の場合のみです。`progress` については、対象の漫画に保存済みの読書進捗がある場合に限り、`null` 以外かつ 0 以上の `chapterIndex` および `chapterCount` を適用します（省略、`null`、または負の値は既存の値を変更しません）。レスポンスに含まれない漫画のデータは変更されません。
 
 :::
 
 ```ts
-interface MangaUpdate extends Manga {
+interface MangaUpdateProgressResponse {
+  chapterIndex?: number
+  chapterCount?: number
+}
+
+interface MangaUpdateResponse {
+  id: string
   updates: boolean
+  manga?: Manga
+  progress?: MangaUpdateProgressResponse
 }
 ```
 
@@ -282,7 +298,7 @@ export default async function getMangaUpdates(mangas) {
 }
 ```
 
-たとえば `{ id: "completed-series", updates: false, status: 2 }` を返すと、未読の更新として表示せずに状態を更新できます。
+たとえば `{ id: "completed-series", updates: false, manga: { id: "completed-series", status: 2 } }` を返すと、未読の更新として表示せずに状態を更新できます。既存の読書進捗のチャプター数を更新したい場合は、`progress: { chapterCount: 24 }` を含めます。
 
 ### `getDetailedManga(id)`
 

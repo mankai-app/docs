@@ -256,16 +256,24 @@ type MangaRequest = string[] // Array of manga IDs
 
 ### `POST /manga/updates`
 
-根據 Mankai 目前已知的最新章節批次檢查漫畫更新。
+根據 Mankai 目前已知的最新章節批次檢查漫畫更新。當漫畫存在本機閱讀進度時，每個請求條目還會包含可選的 `progress`（包含 `chapterId`、可選的 `chapterTitle`、從 0 開始的 `chapterIndex` 以及 `chapterCount`）。
 
 此端點讓伺服器控制更新行為。如果希望使用 Mankai 預設的批次比較方式，請省略 `mangaUpdates` 能力。
 
 **請求內文**
 
 ```ts
+interface MangaUpdateProgressRequest {
+  chapterId: string
+  chapterTitle?: string
+  chapterIndex: number
+  chapterCount: number
+}
+
 interface MangaUpdateRequest {
   id: string
   latestChapter: Chapter
+  progress?: MangaUpdateProgressRequest
 }
 
 type MangaUpdatesRequest = MangaUpdateRequest[]
@@ -273,20 +281,28 @@ type MangaUpdatesRequest = MangaUpdateRequest[]
 
 **回應 — `200 OK`**
 
-回傳 `MangaUpdate[]`。每個結果必須包含 `id` 和 `updates`。Mankai 僅根據 `updates` 的值決定是否將已儲存的漫畫標記為有更新。Mankai 會根據所有回傳結果更新中繼資料，包括 `updates` 為 `false` 的結果。
+回傳 `MangaUpdateResponse[]`。每個結果必須包含 `id` 和 `updates`。Mankai 僅根據 `updates` 的值決定是否將已儲存的漫畫標記為有更新。需要更新中繼資料時請包含 `manga`（即使 `updates` 為 `false` 也會更新），省略則保留現有快照。需要更新現有本機閱讀進度的 `chapterIndex` 或 `chapterCount` 時請包含 `progress`。
 
 :::note[局部更新]
 
-其餘屬性用於局部更新。Mankai 只將非 `null` 屬性套用到現有的本機漫畫快照。省略或設為 `null` 的屬性會保留現有值。只有 `updates` 為 `true` 時，Mankai 才會將 `latestChapter` 儲存為下次檢查更新的比較基準。回應中未包含的漫畫保持不變。
+提供 `manga` 時必須包含其 `id`，`manga` 上的其餘屬性用於局部更新。Mankai 只將非 `null` 屬性套用到現有的本機漫畫快照，省略或設為 `null` 的屬性會保留現有值。只有 `updates` 為 `true` 時，Mankai 才會將 `manga.latestChapter` 儲存為下次檢查更新的比較基準。對於 `progress`，只有當該漫畫已有已儲存的閱讀進度時，Mankai 才會套用非 `null` 且非負的 `chapterIndex` 和 `chapterCount`；省略、`null` 或負值會保留現有值。回應中未包含的漫畫保持不變。
 
 :::
 
 ```ts
-interface MangaUpdate extends Manga {
-  updates: boolean
+interface MangaUpdateProgressResponse {
+  chapterIndex?: number
+  chapterCount?: number
 }
 
-type MangaUpdatesResponse = MangaUpdate[]
+interface MangaUpdateResponse {
+  id: string
+  updates: boolean
+  manga?: Manga
+  progress?: MangaUpdateProgressResponse
+}
+
+type MangaUpdatesResponse = MangaUpdateResponse[]
 ```
 
 ```json
@@ -294,15 +310,24 @@ type MangaUpdatesResponse = MangaUpdate[]
   {
     "id": "ongoing-series",
     "updates": true,
-    "latestChapter": {
-      "id": "24",
-      "title": "Chapter 24"
+    "manga": {
+      "id": "ongoing-series",
+      "latestChapter": {
+        "id": "24",
+        "title": "Chapter 24"
+      }
+    },
+    "progress": {
+      "chapterCount": 24
     }
   },
   {
     "id": "completed-series",
     "updates": false,
-    "status": 2
+    "manga": {
+      "id": "completed-series",
+      "status": 2
+    }
   }
 ]
 ```

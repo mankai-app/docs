@@ -199,17 +199,17 @@ Plugins with either `batchMangas` or `mangaUpdates` can participate in library u
 
 The keys and function signatures are:
 
-| Key                | Function signature                                                                   | Return value                                        |
-| :----------------- | :----------------------------------------------------------------------------------- | :-------------------------------------------------- |
-| `isOnline`         | `isOnline()`                                                                         | `boolean`                                           |
-| `getSuggestion`    | `getSuggestion(query)`                                                               | `string[]`                                          |
-| `search`           | `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)` | `Manga[]`                                           |
-| `getList`          | `getList(page, genre?, status?, customGenre?, sortBy?, customSort?)`                 | `Manga[]`                                           |
-| `getMangas`        | `getMangas(ids)`                                                                     | `Manga[]`                                           |
-| `getMangaUpdates`  | `getMangaUpdates(mangas)`                                                            | `MangaUpdate[]` metadata patches and update flags   |
-| `getDetailedManga` | `getDetailedManga(id)`                                                               | `DetailedManga`                                     |
-| `getChapter`       | `getChapter(manga, chapter)`                                                         | `ChapterImage[]`                                    |
-| `getImage`         | `getImage(url)`                                                                      | Base64 image data, or an image proxy request object |
+| Key                | Function signature                                                                   | Return value                                                                 |
+| :----------------- | :----------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| `isOnline`         | `isOnline()`                                                                         | `boolean`                                                                    |
+| `getSuggestion`    | `getSuggestion(query)`                                                               | `string[]`                                                                   |
+| `search`           | `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)` | `Manga[]`                                                                    |
+| `getList`          | `getList(page, genre?, status?, customGenre?, sortBy?, customSort?)`                 | `Manga[]`                                                                    |
+| `getMangas`        | `getMangas(ids)`                                                                     | `Manga[]`                                                                    |
+| `getMangaUpdates`  | `getMangaUpdates(mangas)`                                                            | `MangaUpdateResponse[]` update flags, metadata patches, and progress updates |
+| `getDetailedManga` | `getDetailedManga(id)`                                                               | `DetailedManga`                                                              |
+| `getChapter`       | `getChapter(manga, chapter)`                                                         | `ChapterImage[]`                                                             |
+| `getImage`         | `getImage(url)`                                                                      | Base64 image data, or an image proxy request object                          |
 
 Details for each argument and result follow.
 
@@ -245,26 +245,42 @@ Return an array of lightweight manga objects for the requested string IDs. The r
 
 ### `getMangaUpdates(mangas)`
 
-Each request entry contains a manga ID and the latest chapter currently known by Mankai. This callback lets the plugin control update behavior. Exclude the `mangaUpdates` capability when the plugin should use Mankai's default batch comparison instead.
+Each request entry contains a manga ID, the latest chapter currently known by Mankai, and optional local reading `progress` (`chapterId`, optional `chapterTitle`, 0-based `chapterIndex`, and `chapterCount`) when the manga has saved progress. This callback lets the plugin control update behavior. Exclude the `mangaUpdates` capability when the plugin should use Mankai's default batch comparison instead.
 
 ```ts
+interface MangaUpdateProgressRequest {
+  chapterId: string
+  chapterTitle?: string
+  chapterIndex: number
+  chapterCount: number
+}
+
 interface MangaUpdateRequest {
   id: string
   latestChapter: Chapter
+  progress?: MangaUpdateProgressRequest
 }
 ```
 
-Return a `MangaUpdate[]`. Every result must include `id` and `updates`. The `updates` flag alone controls whether Mankai marks the saved manga as updated. Metadata is refreshed for every returned result, including results where `updates` is `false`.
+Return a `MangaUpdateResponse[]`. Every result must include `id` and `updates`. The `updates` flag alone controls whether Mankai marks the saved manga as updated. Include `manga` to refresh metadata, including when `updates` is `false`, or omit it to leave the existing snapshot unchanged. Include `progress` to update `chapterIndex` or `chapterCount` on an existing local reading progress entry.
 
 :::note[Partial updates]
 
-All other properties are patches. Mankai applies only non-null properties to its existing local manga snapshot. Omitted and `null` properties leave the existing value unchanged. `latestChapter` advances the saved update-check baseline only when `updates` is `true`. Results omitted from the response are left unchanged.
+When `manga` is provided, include its `id`; all other properties on `manga` are patches. Mankai applies only non-null properties to its existing local manga snapshot, leaving omitted and `null` properties unchanged. `manga.latestChapter` advances the saved update-check baseline only when `updates` is `true`. For `progress`, Mankai applies non-null, non-negative `chapterIndex` and `chapterCount` values only when the manga already has saved reading progress; omitted, `null`, or negative values leave the existing value unchanged. Results omitted from the response are left unchanged.
 
 :::
 
 ```ts
-interface MangaUpdate extends Manga {
+interface MangaUpdateProgressResponse {
+  chapterIndex?: number
+  chapterCount?: number
+}
+
+interface MangaUpdateResponse {
+  id: string
   updates: boolean
+  manga?: Manga
+  progress?: MangaUpdateProgressResponse
 }
 ```
 
@@ -280,7 +296,7 @@ export default async function getMangaUpdates(mangas) {
 }
 ```
 
-For example, a plugin can return `{ id: "completed-series", updates: false, status: 2 }` to refresh the status without showing an unread update.
+For example, a plugin can return `{ id: "completed-series", updates: false, manga: { id: "completed-series", status: 2 } }` to refresh the status without showing an unread update, or include `progress: { chapterCount: 24 }` to update the chapter count on existing reading progress.
 
 ### `getDetailedManga(id)`
 
