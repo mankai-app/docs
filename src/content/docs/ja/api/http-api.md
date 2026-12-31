@@ -34,7 +34,7 @@ interface ServerInfoResponse {
   icon?: string
   homePage?: string
   availableGenres?: Genre[]
-  availableCustomGenres?: string[] // Read-only sources, default: []
+  availableCustomGenres?: string[] // Default: []
   availableCustomSorts?: string[] // Default: []
   cooldown?: Cooldown
   capabilities?: PluginCapability[]
@@ -227,6 +227,7 @@ interface Manga {
   cover?: string // URL — absolute, or relative to the server's base URL
   status?: Status
   latestChapter?: Chapter
+  authors?: string[]
   meta?: string
   localizations?: Record<string, MangaLocalization>
 }
@@ -354,8 +355,7 @@ interface MangaResponse {
   externalLink?: string
   updatedAt?: number // Unix timestamp in milliseconds
   authors: string[]
-  genres: Genre[]
-  customGenres?: string[] // Read-only sources, default: []
+  genres: string[] // Built-in Genre values (localized by Mankai) or custom genre labels
   chapters: ChapterGroup[] // Ordered from first group to last group
   remarks?: string
   editable?: boolean // Whether this manga can be edited, defaults to true
@@ -465,7 +465,7 @@ interface ChapterImage {
 
 ### 並び替え
 
-Mankai は未指定の絞り込みと並び替えのパラメーターを省略します。`sortBy` が省略された場合は、ソースの既定の順序を使ってください。定義済みジャンルと連載状況の絞り込みには、対応する `listByGenre`、`searchByGenre`、`listByStatus`、`searchByStatus` が必要です。カスタムジャンルは読み取り専用ソースで利用できます。
+Mankai は未指定の絞り込みと並び替えのパラメーターを省略します。`sortBy` が省略された場合は、ソースの既定の順序を使ってください。定義済みジャンル、カスタムジャンル、連載状況の絞り込みには、対応する `listByGenre`、`searchByGenre`、`listByCustomGenre`、`searchByCustomGenre`、`listByStatus`、`searchByStatus` が必要です。
 
 | 並び替え     | 並び順           | 一覧の機能         | 検索の機能           |
 | :----------- | :--------------- | :----------------- | :------------------- |

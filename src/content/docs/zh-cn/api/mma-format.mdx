@@ -64,8 +64,7 @@ example.mma
   "status": 1,
   "readingDirection": 2,
   "authors": ["Example Author"],
-  "genres": ["adventure"],
-  "customGenres": ["Treasure Hunting"],
+  "genres": ["adventure", "Treasure Hunting"],
   "description": "A two-chapter example.",
   "chapters": [
     {
@@ -96,23 +95,22 @@ example.mma
 
 ### 漫画字段
 
-| 字段               | 类型       | 必填 | 说明                                                                                                                              |
-| :----------------- | :--------- | :--- | :-------------------------------------------------------------------------------------------------------------------------------- |
-| `id`               | `string`   | 是   | 元数据中的漫画标识符。文件式内容源打开书籍时，会将其替换为自身使用的文件标识。                                                    |
-| `title`            | `string`   | 否   | 显示标题。                                                                                                                        |
-| `cover`            | `string`   | 否   | 归档内的封面图片路径。                                                                                                            |
-| `status`           | `number`   | 否   | `0` = 未知，`1` = 连载中，`2` = 已完结。                                                                                          |
-| `readingDirection` | `number`   | 否   | `1` = 从左到右，`2` = 从右到左，`3` = 纵向。                                                                                      |
-| `latestChapter`    | `object`   | 否   | 章节引用，包含必填的 `id` 和可选的 `title`、`locked` 字段。其 ID 必须与 `chapters` 中某个章节的 ID 一致。此处无需 `images` 字段。 |
-| `description`      | `string`   | 否   | 漫画简介。                                                                                                                        |
-| `externalLink`     | `string`   | 否   | 介绍该漫画的外部页面链接。                                                                                                        |
-| `updatedAt`        | `number`   | 否   | 以**毫秒**为单位的 Unix 时间戳。                                                                                                  |
-| `authors`          | `string[]` | 否   | 作者姓名，默认值为 `[]`。                                                                                                         |
-| `genres`           | `string[]` | 否   | Mankai 的[漫画类型值](/zh-cn/api/javascript-plugins/#genres)，例如 `action` 或 `adventure`。默认值为 `[]`。                       |
-| `customGenres`     | `string[]` | 否   | 自定义漫画类型标签。默认值为 `[]`。                                                                                               |
-| `chapters`         | `object[]` | 是   | 按顺序排列的章节组，所有组中合计至少包含一个章节。                                                                                |
-| `remarks`          | `string`   | 否   | 附加备注。                                                                                                                        |
-| `localizations`    | `object`   | 否   | 按语言标签提供可选的漫画详情覆盖值。参阅[本地化](/zh-cn/api/localizations/#mma-archives)。                                        |
+| 字段               | 类型       | 必填 | 说明                                                                                                                                 |
+| :----------------- | :--------- | :--- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `id`               | `string`   | 是   | 元数据中的漫画标识符。文件式内容源打开书籍时，会将其替换为自身使用的文件标识。                                                       |
+| `title`            | `string`   | 否   | 显示标题。                                                                                                                           |
+| `cover`            | `string`   | 否   | 归档内的封面图片路径。                                                                                                               |
+| `status`           | `number`   | 否   | `0` = 未知，`1` = 连载中，`2` = 已完结。                                                                                             |
+| `readingDirection` | `number`   | 否   | `1` = 从左到右，`2` = 从右到左，`3` = 纵向。                                                                                         |
+| `latestChapter`    | `object`   | 否   | 章节引用，包含必填的 `id` 和可选的 `title`、`locked` 字段。其 ID 必须与 `chapters` 中某个章节的 ID 一致。此处无需 `images` 字段。    |
+| `description`      | `string`   | 否   | 漫画简介。                                                                                                                           |
+| `externalLink`     | `string`   | 否   | 介绍该漫画的外部页面链接。                                                                                                           |
+| `updatedAt`        | `number`   | 否   | 以**毫秒**为单位的 Unix 时间戳。                                                                                                     |
+| `authors`          | `string[]` | 否   | 作者姓名，默认值为 `[]`。                                                                                                            |
+| `genres`           | `string[]` | 否   | 预定义的 Mankai [漫画类型值](/zh-cn/api/javascript-plugins/#genres)（例如 `action` 或 `adventure`）或自定义类型标签。默认值为 `[]`。 |
+| `chapters`         | `object[]` | 是   | 按顺序排列的章节组，所有组中合计至少包含一个章节。                                                                                   |
+| `remarks`          | `string`   | 否   | 附加备注。                                                                                                                           |
+| `localizations`    | `object`   | 否   | 按语言标签提供可选的漫画详情覆盖值。参阅[本地化](/zh-cn/api/localizations/#mma-archives)。                                           |
 
 :::note[由 Mankai 管理的字段]
 

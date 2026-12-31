@@ -34,7 +34,7 @@ interface ServerInfoResponse {
   icon?: string
   homePage?: string
   availableGenres?: Genre[]
-  availableCustomGenres?: string[] // Read-only sources, default: []
+  availableCustomGenres?: string[] // Default: []
   availableCustomSorts?: string[] // Default: []
   cooldown?: Cooldown
   capabilities?: PluginCapability[]
@@ -225,6 +225,7 @@ interface Manga {
   cover?: string // URL — absolute, or relative to the server's base URL
   status?: Status
   latestChapter?: Chapter
+  authors?: string[]
   meta?: string
   localizations?: Record<string, MangaLocalization>
 }
@@ -352,8 +353,7 @@ interface MangaResponse {
   externalLink?: string
   updatedAt?: number // Unix timestamp in milliseconds
   authors: string[]
-  genres: Genre[]
-  customGenres?: string[] // Read-only sources, default: []
+  genres: string[] // Built-in Genre values (localized by Mankai) or custom genre labels
   chapters: ChapterGroup[] // Ordered from first group to last group
   remarks?: string
   editable?: boolean // Whether this manga can be edited, defaults to true
@@ -461,7 +461,7 @@ Returns the same `MangaListResponse` shape as [`GET /manga`](#get-manga).
 
 ### Sorting
 
-Mankai omits unset filters and sort parameters. Use the source's default order when `sortBy` is omitted. Built-in genres and status filters require the corresponding `listByGenre`, `searchByGenre`, `listByStatus`, or `searchByStatus` capability. Custom genres are available to read-only sources.
+Mankai omits unset filters and sort parameters. Use the source's default order when `sortBy` is omitted. Built-in genres, custom genres, and status filters require the corresponding `listByGenre`, `searchByGenre`, `listByCustomGenre`, `searchByCustomGenre`, `listByStatus`, or `searchByStatus` capability.
 
 | Sort         | Order                       | List capability    | Search capability    |
 | :----------- | :-------------------------- | :----------------- | :------------------- |

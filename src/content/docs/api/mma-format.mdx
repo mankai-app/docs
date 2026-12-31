@@ -58,8 +58,7 @@ The root of `metadata.json` is a manga object. It uses Mankai's detailed manga f
   "status": 1,
   "readingDirection": 2,
   "authors": ["Example Author"],
-  "genres": ["adventure"],
-  "customGenres": ["Treasure Hunting"],
+  "genres": ["adventure", "Treasure Hunting"],
   "description": "A two-chapter example.",
   "chapters": [
     {
@@ -98,8 +97,7 @@ The root of `metadata.json` is a manga object. It uses Mankai's detailed manga f
 | `externalLink`     | `string`   | No       | Link to an external page about the manga.                                                                                                                       |
 | `updatedAt`        | `number`   | No       | Unix timestamp in **milliseconds**.                                                                                                                             |
 | `authors`          | `string[]` | No       | Author names. Defaults to `[]`.                                                                                                                                 |
-| `genres`           | `string[]` | No       | Mankai [genre values](/api/javascript-plugins/#genres), such as `action` or `adventure`. Defaults to `[]`.                                                      |
-| `customGenres`     | `string[]` | No       | Custom genre labels. Defaults to `[]`.                                                                                                                          |
+| `genres`           | `string[]` | No       | Built-in Mankai [genre values](/api/javascript-plugins/#genres) (such as `action` or `adventure`) or custom genre labels. Defaults to `[]`.                     |
 | `chapters`         | `object[]` | Yes      | Ordered chapter groups, containing at least one chapter overall.                                                                                                |
 | `remarks`          | `string`   | No       | Additional remarks.                                                                                                                                             |
 | `localizations`    | `object`   | No       | Optional detailed manga overrides by language tag. See [Localizations](/api/localizations/#mma-archives).                                                       |

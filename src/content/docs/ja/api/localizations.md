@@ -32,7 +32,7 @@ interface PluginLocalization {
 }
 ```
 
-JavaScript プラグインと読み取り専用の Mankai 互換ソースでは、ローカライズされた `availableCustomGenres` が元の絞り込み候補をすべて置き換えます。その言語でカスタムジャンルの候補を表示しない場合は `[]` を指定します。Mankai は一覧取得や検索で選択された文字列を `customGenre` として渡すため、公開するすべての候補リストの文字列を受け付けてください。
+JavaScript プラグインと Mankai 互換ソースでは、ローカライズされた `availableCustomGenres` が元の絞り込み候補をすべて置き換えます。その言語でカスタムジャンルの候補を表示しない場合は `[]` を指定します。Mankai は一覧取得や検索で選択された文字列を `customGenre` として渡すため、公開するすべての候補リストの文字列を受け付けてください。
 
 JavaScript プラグインと Mankai 互換ソースでは、ローカライズされた `availableCustomSorts` が元のカスタム並び替え候補をすべて置き換えます。エディター対応ソースでも利用できます。その言語でカスタム並び替えの候補を表示しない場合は `[]` を指定します。Mankai は一覧取得や検索で選択された文字列を `customSort` として渡すため、公開するすべての候補リストの文字列を受け付けてください。
 
@@ -100,6 +100,7 @@ interface MangaLocalization {
   cover?: string
   status?: Status
   latestChapter?: Chapter
+  authors?: string[]
   meta?: string
 }
 
@@ -108,16 +109,14 @@ interface DetailedMangaLocalization extends MangaLocalization {
   description?: string
   externalLink?: string
   updatedAt?: number // Unix timestamp in milliseconds
-  authors?: string[]
-  genres?: Genre[]
-  customGenres?: string[]
+  genres?: string[]
   remarks?: string
 }
 ```
 
 本の既定の選択は**自動**で、アプリの言語を使います。本の詳細画面の言語メニューで、特定の言語や**デフォルトの言語**を選べます。後者はローカライズを適用せず基本のフィールドを使います。配列を指定すると、空の配列も含め基本の配列を置き換えます。ローカライズされた `latestChapter` は、自身の `id` を持つチャプターオブジェクトである必要があります。
 
-たとえば、その言語のカスタムジャンルのラベルを空にするには、`customGenres` に `[]` を指定します。
+たとえば、その言語のジャンルを空にするには、`genres` に `[]` を指定します。
 
 <span id="chapter-groups"></span>
 

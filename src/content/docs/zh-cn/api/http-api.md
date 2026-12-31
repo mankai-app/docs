@@ -34,7 +34,7 @@ interface ServerInfoResponse {
   icon?: string
   homePage?: string
   availableGenres?: Genre[]
-  availableCustomGenres?: string[] // Read-only sources, default: []
+  availableCustomGenres?: string[] // Default: []
   availableCustomSorts?: string[] // Default: []
   cooldown?: Cooldown
   capabilities?: PluginCapability[]
@@ -229,6 +229,7 @@ interface Manga {
   cover?: string // URL — absolute, or relative to the server's base URL
   status?: Status
   latestChapter?: Chapter
+  authors?: string[]
   meta?: string
   localizations?: Record<string, MangaLocalization>
 }
@@ -356,8 +357,7 @@ interface MangaResponse {
   externalLink?: string
   updatedAt?: number // Unix timestamp in milliseconds
   authors: string[]
-  genres: Genre[]
-  customGenres?: string[] // Read-only sources, default: []
+  genres: string[] // Built-in Genre values (localized by Mankai) or custom genre labels
   chapters: ChapterGroup[] // Ordered from first group to last group
   remarks?: string
   editable?: boolean // Whether this manga can be edited, defaults to true
@@ -469,7 +469,7 @@ interface ChapterImage {
 
 ### 排序
 
-Mankai 会省略未设置的筛选及排序参数。省略 `sortBy` 时，应采用内容源的默认顺序。预定义类型与状态筛选需要启用相应的 `listByGenre`、`searchByGenre`、`listByStatus` 或 `searchByStatus`。只读来源支持自定义类型。
+Mankai 会省略未设置的筛选及排序参数。省略 `sortBy` 时，应采用内容源的默认顺序。预定义类型、自定义类型与状态筛选需要启用相应的 `listByGenre`、`searchByGenre`、`listByCustomGenre`、`searchByCustomGenre`、`listByStatus` 或 `searchByStatus`。
 
 | 排序选项     | 排序方式           | 列表能力           | 搜索能力             |
 | :----------- | :----------------- | :----------------- | :------------------- |

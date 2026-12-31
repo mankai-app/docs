@@ -402,6 +402,7 @@ interface Manga {
   cover?: string
   status?: Status
   latestChapter?: Chapter
+  authors?: string[]
   meta?: string
   localizations?: Record<string, MangaLocalization>
 }
@@ -425,8 +426,7 @@ interface DetailedManga {
   externalLink?: string
   updatedAt?: number // Unix timestamp in milliseconds
   authors?: string[]
-  genres?: Genre[]
-  customGenres?: string[]
+  genres?: string[]
   chapters?: ChapterGroup[]
   remarks?: string
   editable?: boolean
@@ -437,7 +437,7 @@ interface DetailedManga {
 
 :::note[省略的字段]
 
-漫画详情中省略的 `authors`、`genres`、`customGenres` 和 `chapters` 默认为空数组。
+漫画详情中省略的 `authors`、`genres` 和 `chapters` 默认为空数组。
 
 :::
 
@@ -451,7 +451,7 @@ interface DetailedManga {
 
 ### 漫画类型
 
-`availableGenres` 和 `genres` 接受以下预定义字符串值。
+`availableGenres` 接受以下预定义字符串值。在漫画的 `genres` 中包含这些值时，Mankai 会显示对应的本地化名称。`genres` 中的其他字符串会作为自定义类型标签原样显示。
 
 ```text
 action, romance, yuri, boysLove, otokonoko, schoolLife, adventure,
@@ -461,7 +461,7 @@ historical, sports, mature, mecha
 
 :::note[自定义漫画类型]
 
-使用 `availableCustomGenres` 提供内容源的自定义类型筛选选项，使用 `customGenres` 提供单部漫画的自定义标签。两者均为字符串数组，默认值为 `[]`。筛选和排序选项的翻译方式请参阅[来源元数据本地化](/zh-cn/api/localizations/#source-localizations)。
+使用 `availableCustomGenres` 提供内容源的自定义类型筛选选项（字符串数组，默认值为 `[]`），并将单部漫画的自定义类型标签直接放入 `genres` 数组中。筛选和排序选项的翻译方式请参阅[来源元数据本地化](/zh-cn/api/localizations/#source-localizations)。
 
 `genre` 为预定义漫画类型或 `"custom"`。选择自定义类型时，`customGenre` 为 `availableCustomGenres` 中选中的名称。预定义类型需要启用 `listByGenre` 或 `searchByGenre`，自定义类型需要启用 `listByCustomGenre` 或 `searchByCustomGenre`。
 

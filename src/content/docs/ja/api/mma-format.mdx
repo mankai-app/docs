@@ -58,8 +58,7 @@ ZIP 内で、これらの項目を追加の親フォルダに入れないでく�
   "status": 1,
   "readingDirection": 2,
   "authors": ["Example Author"],
-  "genres": ["adventure"],
-  "customGenres": ["Treasure Hunting"],
+  "genres": ["adventure", "Treasure Hunting"],
   "description": "A two-chapter example.",
   "chapters": [
     {
@@ -100,8 +99,7 @@ ZIP 内で、これらの項目を追加の親フォルダに入れないでく�
 | `externalLink`     | `string`   | いいえ | 漫画に関する外部ページへのリンクです。                                                                                                                                             |
 | `updatedAt`        | `number`   | いいえ | **ミリ秒**単位の Unix タイムスタンプです。                                                                                                                                         |
 | `authors`          | `string[]` | いいえ | 作者名です。既定値は `[]` です。                                                                                                                                                   |
-| `genres`           | `string[]` | いいえ | `action` や `adventure` などの、Mankai の[ジャンルの値](/ja/api/javascript-plugins/#ジャンル)です。既定値は `[]` です。                                                            |
-| `customGenres`     | `string[]` | いいえ | カスタムジャンルのラベルです。既定値は `[]` です。                                                                                                                                 |
+| `genres`           | `string[]` | いいえ | `action` や `adventure` などの定義済みの Mankai [ジャンルの値](/ja/api/javascript-plugins/#ジャンル)、またはカスタムジャンルのラベルです。既定値は `[]` です。                     |
 | `chapters`         | `object[]` | はい   | 順序付きのチャプターグループです。全体で少なくとも 1 つのチャプターを含める必要があります。                                                                                        |
 | `remarks`          | `string`   | いいえ | 追加の備考です。                                                                                                                                                                   |
 | `localizations`    | `object`   | いいえ | 言語タグごとの詳細な漫画メタデータの上書きです。[ローカライズ](/ja/api/localizations/#mma-archives)を参照してください。                                                            |

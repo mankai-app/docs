@@ -27,7 +27,7 @@ interface MangaRequest {
   readingDirection?: ReadingDirection
   description?: string
   authors: string[]
-  genres: Genre[]
+  genres: string[] // Built-in Genre values or custom genre labels
   remarks?: string
 }
 ```

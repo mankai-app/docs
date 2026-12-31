@@ -32,7 +32,7 @@ interface PluginLocalization {
 }
 ```
 
-對於 JavaScript 外掛模組和唯讀的 Mankai 相容來源，本地化的 `availableCustomGenres` 會取代整份基礎篩選清單。若要在該語言下隱藏自訂類型篩選選項，請設為 `[]`。Mankai 在取得清單和搜尋時會將選取的字串當作 `customGenre` 傳遞，因此請支援所有已提供的篩選清單中的字串。
+對於 JavaScript 外掛模組和 Mankai 相容來源，本地化的 `availableCustomGenres` 會取代整份基礎篩選清單。若要在該語言下隱藏自訂類型篩選選項，請設為 `[]`。Mankai 在取得清單和搜尋時會將選取的字串當作 `customGenre` 傳遞，因此請支援所有已提供的篩選清單中的字串。
 
 對於 JavaScript 外掛模組和 Mankai 相容來源，本地化的 `availableCustomSorts` 會取代整份基礎自訂排序清單，支援編輯器的來源也適用。將其設為 `[]` 可隱藏該語言下的自訂排序選項。Mankai 在取得清單和搜尋時會將選取的字串當作 `customSort` 傳遞，因此請支援所有已提供的排序清單中的字串。
 
@@ -100,6 +100,7 @@ interface MangaLocalization {
   cover?: string
   status?: Status
   latestChapter?: Chapter
+  authors?: string[]
   meta?: string
 }
 
@@ -108,16 +109,14 @@ interface DetailedMangaLocalization extends MangaLocalization {
   description?: string
   externalLink?: string
   updatedAt?: number // Unix timestamp in milliseconds
-  authors?: string[]
-  genres?: Genre[]
-  customGenres?: string[]
+  genres?: string[]
   remarks?: string
 }
 ```
 
 書籍預設選擇**自動**，使用應用程式語言。書籍詳細資訊的語言選單可以選擇特定語言，或選擇**預設語言**以使用基礎欄位，不套用本地化覆寫。明確提供的陣列會取代基礎陣列，空陣列也會生效。本地化的 `latestChapter` 必須是包含自身 `id` 的章節物件。
 
-例如，將 `customGenres` 設為 `[]` 可清除該語言的自訂類型標籤。
+例如，將 `genres` 設為 `[]` 可清除該語言的漫畫類型。
 
 <span id="chapter-groups"></span>
 

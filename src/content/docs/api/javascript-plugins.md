@@ -392,6 +392,7 @@ interface Manga {
   cover?: string
   status?: Status
   latestChapter?: Chapter
+  authors?: string[]
   meta?: string
   localizations?: Record<string, MangaLocalization>
 }
@@ -415,8 +416,7 @@ interface DetailedManga {
   externalLink?: string
   updatedAt?: number // Unix timestamp in milliseconds
   authors?: string[]
-  genres?: Genre[]
-  customGenres?: string[]
+  genres?: string[]
   chapters?: ChapterGroup[]
   remarks?: string
   editable?: boolean
@@ -427,7 +427,7 @@ interface DetailedManga {
 
 :::note[Omitted fields]
 
-`authors`, `genres`, `customGenres`, and `chapters` default to empty arrays when omitted from a detailed manga.
+`authors`, `genres`, and `chapters` default to empty arrays when omitted from a detailed manga.
 
 :::
 
@@ -439,7 +439,7 @@ See [Manga and chapter localizations](/api/localizations/#manga-localizations) f
 
 ### Genres
 
-Use these built-in genre values in `availableGenres` and `genres`.
+Use these built-in genre values in `availableGenres`. When included in a manga's `genres`, Mankai displays their localized names. Any other string in `genres` is displayed as a custom genre label.
 
 ```text
 action, romance, yuri, boysLove, otokonoko, schoolLife, adventure,
@@ -449,7 +449,7 @@ historical, sports, mature, mecha
 
 :::note[Custom genres]
 
-Use `availableCustomGenres` for the source's custom filter names and `customGenres` for a manga's custom labels. Both are string arrays and default to `[]`. See [Source metadata localizations](/api/localizations/#source-localizations) for localized filter lists and sort options.
+Use `availableCustomGenres` for the source's custom filter names (a string array defaulting to `[]`), and include custom genre labels directly in a manga's `genres` array. See [Source metadata localizations](/api/localizations/#source-localizations) for localized filter lists and sort options.
 
 `genre` is a built-in genre or `"custom"`. For a custom genre, `customGenre` contains the selected name from `availableCustomGenres`. Enable `listByGenre` or `searchByGenre` for built-in options, and `listByCustomGenre` or `searchByCustomGenre` for custom options.
 

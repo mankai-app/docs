@@ -30,7 +30,7 @@ interface PluginLocalization {
 }
 ```
 
-In JavaScript plugins and read-only Mankai Compatible sources, a localized `availableCustomGenres` replaces the entire base filter list. Use `[]` to offer no custom genre filters for that language. Mankai sends the selected string as `customGenre` in list and search calls, so accept the strings from every filter list you publish.
+In JavaScript plugins and Mankai Compatible sources, a localized `availableCustomGenres` replaces the entire base filter list. Use `[]` to offer no custom genre filters for that language. Mankai sends the selected string as `customGenre` in list and search calls, so accept the strings from every filter list you publish.
 
 A localized `availableCustomSorts` replaces the entire base list of custom sorts for JavaScript plugins and Mankai Compatible sources, including editor-enabled sources. Use `[]` to hide custom sort options for that language. Mankai sends the selected string as `customSort` in list and search calls. Accept the strings from every sort list you publish.
 
@@ -92,6 +92,7 @@ interface MangaLocalization {
   cover?: string
   status?: Status
   latestChapter?: Chapter
+  authors?: string[]
   meta?: string
 }
 
@@ -100,16 +101,14 @@ interface DetailedMangaLocalization extends MangaLocalization {
   description?: string
   externalLink?: string
   updatedAt?: number // Unix timestamp in milliseconds
-  authors?: string[]
-  genres?: Genre[]
-  customGenres?: string[]
+  genres?: string[]
   remarks?: string
 }
 ```
 
 Books default to **Auto**, which uses the app language. The language menu on book details can select a specific language or **Default Language**, which uses base fields without applying a localization. Arrays that are supplied replace the base arrays, including empty arrays. A localized `latestChapter` must be a chapter object with its own `id`.
 
-For example, set `customGenres` to `[]` to clear the custom genre labels for a language.
+For example, set `genres` to `[]` to clear the genres for a language.
 
 ## Chapter groups
 

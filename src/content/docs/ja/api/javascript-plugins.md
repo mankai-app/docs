@@ -394,6 +394,7 @@ interface Manga {
   cover?: string
   status?: Status
   latestChapter?: Chapter
+  authors?: string[]
   meta?: string
   localizations?: Record<string, MangaLocalization>
 }
@@ -417,8 +418,7 @@ interface DetailedManga {
   externalLink?: string
   updatedAt?: number // Unix timestamp in milliseconds
   authors?: string[]
-  genres?: Genre[]
-  customGenres?: string[]
+  genres?: string[]
   chapters?: ChapterGroup[]
   remarks?: string
   editable?: boolean
@@ -429,7 +429,7 @@ interface DetailedManga {
 
 :::note[省略されたフィールド]
 
-詳細な漫画情報で `authors`、`genres`、`customGenres`、`chapters` を省略すると、空の配列になります。
+詳細な漫画情報で `authors`、`genres`、`chapters` を省略すると、空の配列になります。
 
 :::
 
@@ -441,7 +441,7 @@ interface DetailedManga {
 
 ### ジャンル
 
-`availableGenres` と `genres` で使える定義済みの文字列は次のとおりです。
+`availableGenres` で使える定義済みの文字列は次のとおりです。漫画の `genres` にこれらの値を含めると、Mankai はローカライズされた名前を表示します。それ以外の文字列はカスタムジャンルのラベルとしてそのまま表示されます。
 
 ```text
 action, romance, yuri, boysLove, otokonoko, schoolLife, adventure,
@@ -451,7 +451,7 @@ historical, sports, mature, mecha
 
 :::note[カスタムジャンル]
 
-`availableCustomGenres` にはソース独自のジャンルの絞り込み候補を、`customGenres` には各漫画のカスタムラベルを入れます。どちらも文字列の配列で、既定値は `[]` です。絞り込みや並び替えの候補を翻訳するには、[ソースメタデータのローカライズ](/ja/api/localizations/#source-localizations)を参照してください。
+`availableCustomGenres` にはソース独自のジャンルの絞り込み候補（文字列の配列、既定値は `[]`）を入れ、各漫画のカスタムジャンルラベルは `genres` 配列に直接含めてください。絞り込みや並び替えの候補を翻訳するには、[ソースメタデータのローカライズ](/ja/api/localizations/#source-localizations)を参照してください。
 
 `genre` には定義済みのジャンルまたは `"custom"` が入ります。カスタムジャンルの場合、`customGenre` には `availableCustomGenres` で選択された名前が入ります。定義済みのジャンルには `listByGenre` または `searchByGenre`、カスタムジャンルには `listByCustomGenre` または `searchByCustomGenre` を有効にしてください。
 
