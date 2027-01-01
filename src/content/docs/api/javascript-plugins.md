@@ -44,20 +44,7 @@ type PluginCapability =
   | 'onlineCheck'
   | 'suggestions'
   | 'list'
-  | 'listByGenre'
-  | 'listByCustomGenre'
-  | 'listByStatus'
-  | 'listByUpdateTime'
-  | 'listByPopularity'
-  | 'listByCustomSort'
   | 'search'
-  | 'searchByGenre'
-  | 'searchByCustomGenre'
-  | 'searchByStatus'
-  | 'searchByAuthor'
-  | 'searchByUpdateTime'
-  | 'searchByPopularity'
-  | 'searchByCustomSort'
   | 'mangaDetails'
   | 'batchMangas'
   | 'mangaUpdates'
@@ -74,9 +61,8 @@ interface JsPluginManifest {
   icon?: string
   homePage?: string
   updatesUrl?: string
-  availableGenres?: Genre[]
-  availableCustomGenres?: string[]
-  availableCustomSorts?: string[]
+  listFilters?: Filter[]
+  searchFilters?: Filter[]
   scripts?: Partial<Record<ScriptName, string>>
   authentication?: Authentication
   configs?: Config[]
@@ -93,27 +79,26 @@ interface JsPluginManifest {
 
 ### Metadata fields
 
-| Field                   | Type                                 | Description                                                                                                                        |
-| :---------------------- | :----------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                    | `string`                             | Stable, globally unique plugin identifier. It is also used to scope persistent storage.                                            |
-| `name`                  | `string`                             | Display name. Defaults to the ID when omitted.                                                                                     |
-| `version`               | `string`                             | Plugin version shown in the app and compared for updates.                                                                          |
-| `description`           | `string`                             | Short description displayed in source settings.                                                                                    |
-| `authors`               | `string[]`                           | Plugin authors. Defaults to `[]`.                                                                                                  |
-| `repository`            | `string`                             | Source-code or project URL.                                                                                                        |
-| `icon`                  | `string`                             | HTTP(S) URL of a custom source icon.                                                                                               |
-| `homePage`              | `string`                             | HTTP(S) URL of the source website. Preferred over `repository` for the website link.                                               |
-| `updatesUrl`            | `string`                             | URL of a manifest to check for updates.                                                                                            |
-| `availableGenres`       | `Genre[]`                            | Genres supported by the source. Defaults to `[]`.                                                                                  |
-| `availableCustomGenres` | `string[]`                           | Custom genres supported by the source. Defaults to `[]`.                                                                           |
-| `availableCustomSorts`  | `string[]`                           | Source-defined sort options. Defaults to `[]`.                                                                                     |
-| `scripts`               | `Record<string, string>`             | JavaScript source keyed by the script names below. Unknown keys are ignored.                                                       |
-| `authentication`        | `Authentication`                     | Optional sign-in method. See [Authentication](#authentication).                                                                    |
-| `configs`               | `Config[]`                           | User-configurable values exposed to the scripts. Defaults to `[]`.                                                                 |
-| `getImageHeaders`       | `Record<string, string>`             | If present, Mankai downloads images with these headers and skips `getImage`.                                                       |
-| `cooldown`              | `Cooldown`                           | Optional request throttling and image concurrency limits.                                                                          |
-| `capabilities`          | `PluginCapability[]`                 | Operations supported by the plugin.                                                                                                |
-| `localizations`         | `Record<string, PluginLocalization>` | Optional source metadata overrides by language tag. See [Source metadata localizations](/api/localizations/#source-localizations). |
+| Field             | Type                                 | Description                                                                                                                        |
+| :---------------- | :----------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| `id`              | `string`                             | Stable, globally unique plugin identifier. It is also used to scope persistent storage.                                            |
+| `name`            | `string`                             | Display name. Defaults to the ID when omitted.                                                                                     |
+| `version`         | `string`                             | Plugin version shown in the app and compared for updates.                                                                          |
+| `description`     | `string`                             | Short description displayed in source settings.                                                                                    |
+| `authors`         | `string[]`                           | Plugin authors. Defaults to `[]`.                                                                                                  |
+| `repository`      | `string`                             | Source-code or project URL.                                                                                                        |
+| `icon`            | `string`                             | HTTP(S) URL of a custom source icon.                                                                                               |
+| `homePage`        | `string`                             | HTTP(S) URL of the source website. Preferred over `repository` for the website link.                                               |
+| `updatesUrl`      | `string`                             | URL of a manifest to check for updates.                                                                                            |
+| `listFilters`     | `Filter[]`                           | Filters offered for `getList`. Defaults to `[]`. See [Filters](#filters).                                                          |
+| `searchFilters`   | `Filter[]`                           | Filters offered for `search`. Defaults to `[]`. See [Filters](#filters).                                                           |
+| `scripts`         | `Record<string, string>`             | JavaScript source keyed by the script names below. Unknown keys are ignored.                                                       |
+| `authentication`  | `Authentication`                     | Optional sign-in method. See [Authentication](#authentication).                                                                    |
+| `configs`         | `Config[]`                           | User-configurable values exposed to the scripts. Defaults to `[]`.                                                                 |
+| `getImageHeaders` | `Record<string, string>`             | If present, Mankai downloads images with these headers and skips `getImage`.                                                       |
+| `cooldown`        | `Cooldown`                           | Optional request throttling and image concurrency limits.                                                                          |
+| `capabilities`    | `PluginCapability[]`                 | Operations supported by the plugin.                                                                                                |
+| `localizations`   | `Record<string, PluginLocalization>` | Optional source metadata overrides by language tag. See [Source metadata localizations](/api/localizations/#source-localizations). |
 
 ### Script format
 
@@ -187,7 +172,7 @@ The plugin manages session storage, expiry, and request headers. Use [persistent
 
 :::note[Default capabilities]
 
-When `capabilities` is omitted, Mankai enables `onlineCheck`, `suggestions`, `list`, `search`, `mangaDetails`, `batchMangas`, `chapter`, and `image`. List any supported filters, sorting options, author search, and `mangaUpdates` explicitly alongside the operations you implement.
+When `capabilities` is omitted, Mankai enables `onlineCheck`, `suggestions`, `list`, `search`, `mangaDetails`, `batchMangas`, `chapter`, and `image`. Include `mangaUpdates` explicitly alongside the operations you implement if your plugin provides `getMangaUpdates`.
 
 :::
 
@@ -199,17 +184,17 @@ Plugins with either `batchMangas` or `mangaUpdates` can participate in library u
 
 The keys and function signatures are:
 
-| Key                | Function signature                                                                   | Return value                                                                 |
-| :----------------- | :----------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
-| `isOnline`         | `isOnline()`                                                                         | `boolean`                                                                    |
-| `getSuggestion`    | `getSuggestion(query)`                                                               | `string[]`                                                                   |
-| `search`           | `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)` | `Manga[]`                                                                    |
-| `getList`          | `getList(page, genre?, status?, customGenre?, sortBy?, customSort?)`                 | `Manga[]`                                                                    |
-| `getMangas`        | `getMangas(ids)`                                                                     | `Manga[]`                                                                    |
-| `getMangaUpdates`  | `getMangaUpdates(mangas)`                                                            | `MangaUpdateResponse[]` update flags, metadata patches, and progress updates |
-| `getDetailedManga` | `getDetailedManga(id)`                                                               | `DetailedManga`                                                              |
-| `getChapter`       | `getChapter(manga, chapter)`                                                         | `ChapterImage[]`                                                             |
-| `getImage`         | `getImage(url)`                                                                      | Base64 image data, or an image proxy request object                          |
+| Key                | Function signature             | Return value                                                                 |
+| :----------------- | :----------------------------- | :--------------------------------------------------------------------------- |
+| `isOnline`         | `isOnline()`                   | `boolean`                                                                    |
+| `getSuggestion`    | `getSuggestion(query)`         | `string[]`                                                                   |
+| `search`           | `search(query, page, filters)` | `Manga[]`                                                                    |
+| `getList`          | `getList(page, filters)`       | `Manga[]`                                                                    |
+| `getMangas`        | `getMangas(ids)`               | `Manga[]`                                                                    |
+| `getMangaUpdates`  | `getMangaUpdates(mangas)`      | `MangaUpdateResponse[]` update flags, metadata patches, and progress updates |
+| `getDetailedManga` | `getDetailedManga(id)`         | `DetailedManga`                                                              |
+| `getChapter`       | `getChapter(manga, chapter)`   | `ChapterImage[]`                                                             |
+| `getImage`         | `getImage(url)`                | Base64 image data, or an image proxy request object                          |
 
 Details for each argument and result follow.
 
@@ -231,13 +216,13 @@ export default async function getSuggestion(query) {
 }
 ```
 
-### `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)`
+### `search(query, page, filters)`
 
-Search for manga by title or author. `page` is a 1-based page number. See [Genres](#genres), [Statuses](#statuses), and [Sort orders](#sort-orders) for filter and sort values. Mankai passes `null` for unset `genre` and `status` arguments. When `isAuthor` is `true`, search the source's author field. Return an array of lightweight `Manga` objects.
+Search for manga matching `query`. `page` is a 1-based page number. `filters` is a `FilterValue[]` array matching `searchFilters` (or `[]` when no filters are active). See [Filters](#filters) for the value shapes. Return an array of lightweight `Manga` objects.
 
-### `getList(page, genre?, status?, customGenre?, sortBy?, customSort?)`
+### `getList(page, filters)`
 
-Return a paginated list from the source, using the same filter and sort arguments as `search`. In both callbacks, Mankai omits unset trailing arguments and passes `null` for unset arguments before a later value.
+Return a paginated list from the source. `page` is a 1-based page number, and `filters` is a `FilterValue[]` array matching `listFilters` (or `[]` when no filters are active). Return an array of lightweight `Manga` objects.
 
 ### `getMangas(ids)`
 
@@ -266,7 +251,7 @@ Return a `MangaUpdateResponse[]`. Every result must include `id` and `updates`. 
 
 :::note[Partial updates]
 
-When `manga` is provided, include its `id`; all other properties on `manga` are patches. Mankai applies only non-null properties to its existing local manga snapshot, leaving omitted and `null` properties unchanged. `manga.latestChapter` advances the saved update-check baseline only when `updates` is `true`. For `progress`, Mankai applies non-null, non-negative `chapterIndex` and `chapterCount` values only when the manga already has saved reading progress; omitted, `null`, or negative values leave the existing value unchanged. Results omitted from the response are left unchanged.
+When `manga` is provided, include its `id`. All other properties on `manga` are patches. Mankai applies only non-null properties to its existing local manga snapshot, leaving omitted and `null` properties unchanged. `manga.latestChapter` advances the saved update-check baseline only when `updates` is `true`. For `progress`, Mankai applies non-null, non-negative `chapterIndex` and `chapterCount` values only when the manga already has saved reading progress. Omitted, `null`, or negative values leave the existing value unchanged. Results omitted from the response are left unchanged.
 
 :::
 
@@ -439,7 +424,7 @@ See [Manga and chapter localizations](/api/localizations/#manga-localizations) f
 
 ### Genres
 
-Use these built-in genre values in `availableGenres`. When included in a manga's `genres`, Mankai displays their localized names. Any other string in `genres` is displayed as a custom genre label.
+When a manga's `genres` array includes any of these built-in values, Mankai displays their localized names. Any other string in `genres` is displayed as a custom genre label.
 
 ```text
 action, romance, yuri, boysLove, otokonoko, schoolLife, adventure,
@@ -447,33 +432,13 @@ harem, speculativeFiction, war, suspense, fanFiction, comedy, magic, horror,
 historical, sports, mature, mecha
 ```
 
-:::note[Custom genres]
-
-Use `availableCustomGenres` for the source's custom filter names (a string array defaulting to `[]`), and include custom genre labels directly in a manga's `genres` array. See [Source metadata localizations](/api/localizations/#source-localizations) for localized filter lists and sort options.
-
-`genre` is a built-in genre or `"custom"`. For a custom genre, `customGenre` contains the selected name from `availableCustomGenres`. Enable `listByGenre` or `searchByGenre` for built-in options, and `listByCustomGenre` or `searchByCustomGenre` for custom options.
-
-:::
-
 ### Statuses
-
-The status filter accepts `1` for ongoing or `2` for completed. Enable `listByStatus` or `searchByStatus` to offer it.
 
 | Name        | Value |
 | :---------- | :---- |
 | `unknown`   | `0`   |
 | `onGoing`   | `1`   |
 | `completed` | `2`   |
-
-### Sort orders
-
-`sortBy` selects the order. An unset `sortBy` uses the source's default order. For `"custom"`, `customSort` contains the selected name from `availableCustomSorts`.
-
-| Sort         | Order                       | List capability    | Search capability    |
-| :----------- | :-------------------------- | :----------------- | :------------------- |
-| `updateTime` | Most recently updated first | `listByUpdateTime` | `searchByUpdateTime` |
-| `popularity` | Most popular first          | `listByPopularity` | `searchByPopularity` |
-| `custom`     | Source-defined order        | `listByCustomSort` | `searchByCustomSort` |
 
 ### Reading directions
 
@@ -591,9 +556,68 @@ if (!token) {
 await removeValue('temporary-value')
 ```
 
+## Filters
+
+Use `listFilters` and `searchFilters` in the manifest to declare the filters Mankai shows for `getList` and `search`. Mankai passes the active filter values as a `FilterValue[]` array to the callback.
+
+```ts
+interface Filter {
+  key: string
+  name: string
+  description?: string
+  type:
+    | 'number'
+    | 'slider'
+    | 'boolean'
+    | 'select'
+    | 'multiSelect'
+    | 'range'
+    | 'sort'
+  defaultValue?: FilterValueType
+  choices?: { values: string[]; names?: Record<string, string> }
+  number?: { min?: number; max?: number; step?: number }
+  sort?: { supportsDirection?: boolean }
+  localizations?: Record<string, FilterLocalization>
+}
+
+interface FilterRangeValue {
+  min?: number
+  max?: number
+}
+
+interface FilterSortValue {
+  value: string
+  ascending?: boolean
+}
+
+type FilterValueType =
+  number | boolean | string | string[] | FilterRangeValue | FilterSortValue
+
+interface FilterValue {
+  key: string
+  value: FilterValueType
+}
+```
+
+| Type          | Value              | Options                                                                                                                  |
+| :------------ | :----------------- | :----------------------------------------------------------------------------------------------------------------------- |
+| `number`      | Number             | `number` sets optional `min`, `max`, and positive `step`.                                                                |
+| `slider`      | Number             | `number` sets optional `min`, `max`, and positive `step`. Defaults to a range of `0` to `100` and a step of `1`.         |
+| `boolean`     | Boolean            | A toggle.                                                                                                                |
+| `select`      | String             | One value from `choices.values`.                                                                                         |
+| `multiSelect` | Array of strings   | Zero or more distinct values from `choices.values`, ordered to match `choices.values`.                                   |
+| `range`       | `FilterRangeValue` | Open-ended or bounded numeric range (`min`, `max`). `number` sets optional `min`, `max`, and positive `step`.            |
+| `sort`        | `FilterSortValue`  | One `value` from `choices.values`. Set `sort.supportsDirection: true` to allow choosing `ascending` (`true` or `false`). |
+
+Every filter needs a nonblank `key` and a `name`. Use `choices.values` with nonempty unique strings for `select`, `multiSelect`, and `sort`, and use `choices.names` to map those values to display labels. Any `defaultValue` must match the filter type and declared options.
+
+Mankai initializes active filters from each filter's `defaultValue` and omits unset filters without a `defaultValue` (including `false` booleans, empty `multiSelect` arrays, and empty ranges). Numbers and range bounds are clamped to `min` and `max` and snapped to `step`.
+
+Add `localizations` to an individual filter to translate its labels and choice names. See [Filter localizations](/api/localizations/#filter-localizations).
+
 ## Configuration
 
-Use `configs` to declare setting controls and their layout. Mankai initializes controls from `defaultValue` (`null` when omitted), saves changes made in source settings, and exposes the current values through `getConfigs()`.
+Use `configs` to declare setting controls and their layout. Mankai initializes controls from `defaultValue`, saves changes made in source settings, and exposes the current values through `getConfigs()`. Controls without a `defaultValue` are omitted from `getConfigs()` until set.
 
 ```ts
 interface Config {
@@ -658,7 +682,7 @@ Add `localizations` to an individual entry to translate its labels. See [Configu
 
 :::note[URL configuration overrides]
 
-When a plugin is imported from a URL, matching query parameters override control defaults, including for nested controls. Values are trimmed. Booleans recognize `true` (case-insensitive) and `1` as true. Numbers and sliders parse integers or decimals and keep unrecognized values as strings. For `multiSelect` and `editableList`, pass a percent-encoded JSON string array. A nonempty value that fails array parsing becomes a single entry, and an empty value becomes `[]`. Text, passwords, single selections, and colors remain strings.
+When a plugin is imported from a URL, matching query parameters override control defaults, including for nested controls. Values are trimmed. Booleans recognize `true` (case-insensitive) and `1` as true. Numbers and sliders parse finite numeric values and ignore unrecognized values. For `multiSelect` and `editableList`, pass a percent-encoded JSON string array. A nonempty value that fails array parsing becomes a single entry, and an empty value becomes `[]`. Text, passwords, single selections, and colors remain strings.
 
 :::
 

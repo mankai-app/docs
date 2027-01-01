@@ -33,9 +33,8 @@ interface ServerInfoResponse {
   repository?: string
   icon?: string
   homePage?: string
-  availableGenres?: Genre[]
-  availableCustomGenres?: string[] // Default: []
-  availableCustomSorts?: string[] // Default: []
+  listFilters?: Filter[] // Default: []
+  searchFilters?: Filter[] // Default: []
   cooldown?: Cooldown
   capabilities?: PluginCapability[]
   localizations?: Record<string, PluginLocalization>
@@ -51,20 +50,7 @@ type PluginCapability =
   | 'onlineCheck'
   | 'suggestions'
   | 'list'
-  | 'listByGenre'
-  | 'listByCustomGenre'
-  | 'listByStatus'
-  | 'listByUpdateTime'
-  | 'listByPopularity'
-  | 'listByCustomSort'
   | 'search'
-  | 'searchByGenre'
-  | 'searchByCustomGenre'
-  | 'searchByStatus'
-  | 'searchByAuthor'
-  | 'searchByUpdateTime'
-  | 'searchByPopularity'
-  | 'searchByCustomSort'
   | 'mangaDetails'
   | 'batchMangas'
   | 'mangaUpdates'
@@ -74,11 +60,13 @@ type PluginCapability =
 
 `default` は、画像以外のプラグイン呼び出し間に設ける最小待機時間です。省略可能で、単位はミリ秒です。`getImage` は画像の呼び出しに対して別の最小待機時間を設定します。`getImageConcurrency` を指定すると、画像リクエストの同時実行数を制限できます。
 
-任意の `localizations` マップで、アプリの言語に応じたソースメタデータを上書きできます。クエリの `customGenre` と `customSort` には、適用された `availableCustomGenres` と `availableCustomSorts` から選択した値が入ります。対応フィールドとフォールバックの規則は、[ソースメタデータのローカライズ](/ja/api/localizations/#source-localizations)を参照してください。
+`listFilters` と `searchFilters` は、`GET /manga` と `GET /search` で Mankai が表示するフィルターを宣言します。フィルターの形式と値のエンコードについては、[フィルター](#filters)を参照してください。
+
+任意の `localizations` マップで、アプリの言語に応じたソースメタデータを上書きできます。対応フィールドとフォールバックの規則は、[ソースメタデータのローカライズ](/ja/api/localizations/#source-localizations)を参照してください。
 
 :::note[機能と更新確認]
 
-`capabilities` を省略すると、Mankai は `onlineCheck`、`suggestions`、`list`、`search`、`mangaDetails`、`batchMangas`、`chapter`、`image` を有効にします。絞り込み、並び替え、作者検索、`mangaUpdates` に対応する場合は、実装する操作とともに明示的に指定してください。
+`capabilities` を省略すると、Mankai は `onlineCheck`、`suggestions`、`list`、`search`、`mangaDetails`、`batchMangas`、`chapter`、`image` を有効にします。サーバーが `POST /manga/updates` を提供する場合は、実装する操作とともに `mangaUpdates` を明示的に指定してください。
 
 `batchMangas` または `mangaUpdates` のいずれかを持つプラグインは、ライブラリの更新確認に対応できます。`POST /manga/updates` を通じて、どの漫画を更新ありとして扱うかサーバー側で制御する場合は、`mangaUpdates` を含めてください。Mankai の標準の動作を使用する場合は、`mangaUpdates` を含めないでください。標準の動作では `POST /manga` を呼び出し、返されたメタデータでローカルの情報を更新し、最新チャプターを保存済みの情報と比較します。この動作には `batchMangas` が必要です。
 
@@ -196,18 +184,14 @@ Mankai は条件に合うクッキーを検出するとログインページを�
 
 ### `GET /manga`
 
-ページ分割された漫画の一覧を取得します。ジャンルや連載状況での絞り込みと、並び順の指定ができます。
+ページ分割された漫画の一覧を取得します。`listFilters` で宣言した任意のフィルターを指定できます。
 
 **クエリパラメーター**
 
-| パラメーター  | 型       | 既定値 | 必須   | 説明                                                                                          |
-| :------------ | :------- | :----- | :----- | :-------------------------------------------------------------------------------------------- |
-| `page`        | `number` | `1`    | いいえ | 取得するページの番号です。                                                                    |
-| `genre`       | `string` | 省略   | いいえ | 定義済みのジャンルまたは `"custom"`。                                                         |
-| `customGenre` | `string` | 省略   | いいえ | `genre=custom` の場合に指定するカスタムジャンル名です。`listByCustomGenre` が必要です。       |
-| `status`      | `number` | 省略   | いいえ | `1` は連載中、`2` は完結です。                                                                |
-| `sortBy`      | `string` | 省略   | いいえ | `updateTime`、`popularity`、`custom` のいずれかです。[並び替え](#sorting)を参照してください。 |
-| `customSort`  | `string` | 省略   | いいえ | `sortBy=custom` の場合に指定するカスタムの並び替え名です。                                    |
+| パラメーター | 型       | 既定値 | 必須   | 説明                                                                                              |
+| :----------- | :------- | :----- | :----- | :------------------------------------------------------------------------------------------------ |
+| `page`       | `number` | `1`    | いいえ | 取得するページの番号です。                                                                        |
+| `filters`    | `string` | 省略   | いいえ | `listFilters` に対応する JSON エンコード済みの `FilterValue[]` 配列です。未指定時は省略されます。 |
 
 **レスポンス — `200 OK`**
 
@@ -442,36 +426,80 @@ interface ChapterImage {
 
 ### `GET /search`
 
-タイトルまたは作者で漫画を検索します。
+`searchFilters` で宣言した任意のフィルターを指定して漫画を検索します。
 
 **クエリパラメーター**
 
-| パラメーター  | 型        | 既定値  | 必須   | 説明                                                                                          |
-| :------------ | :-------- | :------ | :----- | :-------------------------------------------------------------------------------------------- |
-| `query`       | `string`  | `null`  | はい   | 検索する文字列です。                                                                          |
-| `page`        | `number`  | `1`     | いいえ | 取得するページの番号です。                                                                    |
-| `genre`       | `string`  | 省略    | いいえ | 定義済みのジャンルまたは `"custom"`。                                                         |
-| `customGenre` | `string`  | 省略    | いいえ | `genre=custom` の場合に指定するカスタムジャンル名です。`searchByCustomGenre` が必要です。     |
-| `status`      | `number`  | 省略    | いいえ | `1` は連載中、`2` は完結です。                                                                |
-| `sortBy`      | `string`  | 省略    | いいえ | `updateTime`、`popularity`、`custom` のいずれかです。[並び替え](#sorting)を参照してください。 |
-| `customSort`  | `string`  | 省略    | いいえ | `sortBy=custom` の場合に指定するカスタムの並び替え名です。                                    |
-| `isAuthor`    | `boolean` | `false` | いいえ | タイトルの代わりに作者のフィールドを検索します。                                              |
+| パラメーター | 型       | 既定値 | 必須   | 説明                                                                                                |
+| :----------- | :------- | :----- | :----- | :-------------------------------------------------------------------------------------------------- |
+| `query`      | `string` | `null` | はい   | 検索する文字列です。                                                                                |
+| `page`       | `number` | `1`    | いいえ | 取得するページの番号です。                                                                          |
+| `filters`    | `string` | 省略   | いいえ | `searchFilters` に対応する JSON エンコード済みの `FilterValue[]` 配列です。未指定時は省略されます。 |
 
 **レスポンス — `200 OK`**
 
 [`GET /manga`](#get-manga) と同じ `MangaListResponse` 型を返します。
 
-<span id="sorting"></span>
+<span id="filters"></span>
 
-### 並び替え
+## フィルター
 
-Mankai は未指定の絞り込みと並び替えのパラメーターを省略します。`sortBy` が省略された場合は、ソースの既定の順序を使ってください。定義済みジャンル、カスタムジャンル、連載状況の絞り込みには、対応する `listByGenre`、`searchByGenre`、`listByCustomGenre`、`searchByCustomGenre`、`listByStatus`、`searchByStatus` が必要です。
+`GET /` の `listFilters` と `searchFilters` で、[`GET /manga`](#get-manga) と [`GET /search`](#get-search) で利用できるフィルターを宣言します。Mankai はこれらの定義からフィルター画面を表示し、有効な値を JSON エンコードした `FilterValue[]` 配列として `filters` クエリパラメーターで送信します。
 
-| 並び替え     | 並び順           | 一覧の機能         | 検索の機能           |
-| :----------- | :--------------- | :----------------- | :------------------- |
-| `updateTime` | 更新が新しい順   | `listByUpdateTime` | `searchByUpdateTime` |
-| `popularity` | 人気が高い順     | `listByPopularity` | `searchByPopularity` |
-| `custom`     | ソース独自の順序 | `listByCustomSort` | `searchByCustomSort` |
+```ts
+interface Filter {
+  key: string
+  name: string
+  description?: string
+  type:
+    | 'number'
+    | 'slider'
+    | 'boolean'
+    | 'select'
+    | 'multiSelect'
+    | 'range'
+    | 'sort'
+  defaultValue?: FilterValueType
+  choices?: { values: string[]; names?: Record<string, string> }
+  number?: { min?: number; max?: number; step?: number }
+  sort?: { supportsDirection?: boolean }
+  localizations?: Record<string, FilterLocalization>
+}
+
+interface FilterRangeValue {
+  min?: number
+  max?: number
+}
+
+interface FilterSortValue {
+  value: string
+  ascending?: boolean
+}
+
+type FilterValueType =
+  number | boolean | string | string[] | FilterRangeValue | FilterSortValue
+
+interface FilterValue {
+  key: string
+  value: FilterValueType
+}
+```
+
+| 型            | 値                 | オプション                                                                                                                         |
+| :------------ | :----------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| `number`      | 数値               | `number` で任意の `min`、`max`、正の `step` を指定します。                                                                         |
+| `slider`      | 数値               | `number` で任意の `min`、`max`、正の `step` を指定します。既定の範囲は `0` ～ `100`、刻み幅は `1` です。                           |
+| `boolean`     | 真偽値             | オンとオフを切り替えます。                                                                                                         |
+| `select`      | 文字列             | `choices.values` から 1 つの値を選びます。                                                                                         |
+| `multiSelect` | 文字列の配列       | `choices.values` から重複なしで 0 個以上の値を選びます。順番は `choices.values` に揃えられます。                                   |
+| `range`       | `FilterRangeValue` | 片側または両側を指定できる数値範囲（`min`、`max`）です。`number` で任意の `min`、`max`、正の `step` を指定します。                 |
+| `sort`        | `FilterSortValue`  | `choices.values` から 1 つの `value` を選びます。`sort.supportsDirection: true` で `ascending`（`true` / `false`）を指定できます。 |
+
+各フィルターには空白だけではない `key` と `name` が必要です。`select`、`multiSelect`、`sort` では `choices.values` に重複しない 1 つ以上の文字列を指定し、`choices.names` で各値の表示名を指定できます。`defaultValue` を指定する場合は、フィルターの型と宣言済みのオプションに一致する必要があります。
+
+Mankai は各フィルターの `defaultValue` で初期値を設定し、`defaultValue` のない未設定フィルター（`false` の `boolean`、空の `multiSelect` 配列、空の `range` を含む）を省略します。数値や範囲の境界は `min` と `max` の範囲に収められ、`step` に合わせて丸められます。有効なフィルターがない場合、`filters` クエリパラメーターは省略されます。
+
+ラベルや選択肢の表示名を翻訳するには、各フィルターに `localizations` を追加します。[フィルターのローカライズ](/ja/api/localizations/#filter-localizations)を参照してください。
 
 ## 検索候補
 

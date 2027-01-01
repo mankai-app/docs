@@ -44,20 +44,7 @@ type PluginCapability =
   | 'onlineCheck'
   | 'suggestions'
   | 'list'
-  | 'listByGenre'
-  | 'listByCustomGenre'
-  | 'listByStatus'
-  | 'listByUpdateTime'
-  | 'listByPopularity'
-  | 'listByCustomSort'
   | 'search'
-  | 'searchByGenre'
-  | 'searchByCustomGenre'
-  | 'searchByStatus'
-  | 'searchByAuthor'
-  | 'searchByUpdateTime'
-  | 'searchByPopularity'
-  | 'searchByCustomSort'
   | 'mangaDetails'
   | 'batchMangas'
   | 'mangaUpdates'
@@ -74,9 +61,8 @@ interface JsPluginManifest {
   icon?: string
   homePage?: string
   updatesUrl?: string
-  availableGenres?: Genre[]
-  availableCustomGenres?: string[]
-  availableCustomSorts?: string[]
+  listFilters?: Filter[]
+  searchFilters?: Filter[]
   scripts?: Partial<Record<ScriptName, string>>
   authentication?: Authentication
   configs?: Config[]
@@ -95,27 +81,26 @@ interface JsPluginManifest {
 
 ### 中繼資料欄位
 
-| 欄位                    | 類型                                 | 說明                                                                                                               |
-| :---------------------- | :----------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
-| `id`                    | `string`                             | 穩定且全域唯一的外掛模組識別碼，也用於劃分永久儲存的範圍。                                                         |
-| `name`                  | `string`                             | 顯示名稱，省略時使用 ID。                                                                                          |
-| `version`               | `string`                             | 在應用程式中顯示並用於檢查更新的外掛模組版本。                                                                     |
-| `description`           | `string`                             | 在來源設定中顯示的簡短描述。                                                                                       |
-| `authors`               | `string[]`                           | 外掛模組作者，預設值為 `[]`。                                                                                      |
-| `repository`            | `string`                             | 原始碼或專案的網址。                                                                                               |
-| `icon`                  | `string`                             | 自訂來源圖示的 HTTP(S) 圖片網址。                                                                                  |
-| `homePage`              | `string`                             | 來源網站的 HTTP(S) 網址，網站連結優先使用此值而非 `repository`。                                                   |
-| `updatesUrl`            | `string`                             | 用於檢查更新的清單網址。                                                                                           |
-| `availableGenres`       | `Genre[]`                            | 內容源支援的漫畫類型，預設值為 `[]`。                                                                              |
-| `availableCustomGenres` | `string[]`                           | 內容源支援的自訂漫畫類型，預設值為 `[]`。                                                                          |
-| `availableCustomSorts`  | `string[]`                           | 內容源提供的自訂排序選項，預設值為 `[]`。                                                                          |
-| `scripts`               | `Record<string, string>`             | 以以下腳本名稱為鍵的 JavaScript 原始碼，未知的鍵會被忽略。                                                         |
-| `authentication`        | `Authentication`                     | 可選的登入方式。                                                                                                   |
-| `configs`               | `Config[]`                           | 使用者可調整並供腳本讀取的設定值，預設值為 `[]`。                                                                  |
-| `getImageHeaders`       | `Record<string, string>`             | 如果存在，Mankai 會使用這些標頭下載圖片並略過 `getImage`。                                                         |
-| `cooldown`              | `Cooldown`                           | 可選的請求節流和圖片並行限制。                                                                                     |
-| `capabilities`          | `PluginCapability[]`                 | 外掛模組支援的操作。                                                                                               |
-| `localizations`         | `Record<string, PluginLocalization>` | 按語言標籤提供可選的來源中繼資料覆寫值。參閱[來源中繼資料本地化](/zh-tw/api/localizations/#source-localizations)。 |
+| 欄位              | 類型                                 | 說明                                                                                                               |
+| :---------------- | :----------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| `id`              | `string`                             | 穩定且全域唯一的外掛模組識別碼，也用於劃分永久儲存的範圍。                                                         |
+| `name`            | `string`                             | 顯示名稱，省略時使用 ID。                                                                                          |
+| `version`         | `string`                             | 在應用程式中顯示並用於檢查更新的外掛模組版本。                                                                     |
+| `description`     | `string`                             | 在來源設定中顯示的簡短描述。                                                                                       |
+| `authors`         | `string[]`                           | 外掛模組作者，預設值為 `[]`。                                                                                      |
+| `repository`      | `string`                             | 原始碼或專案的網址。                                                                                               |
+| `icon`            | `string`                             | 自訂來源圖示的 HTTP(S) 圖片網址。                                                                                  |
+| `homePage`        | `string`                             | 來源網站的 HTTP(S) 網址，網站連結優先使用此值而非 `repository`。                                                   |
+| `updatesUrl`      | `string`                             | 用於檢查更新的清單網址。                                                                                           |
+| `listFilters`     | `Filter[]`                           | 為 `getList` 提供的篩選器，預設值為 `[]`。參閱[篩選器](#filters)。                                                 |
+| `searchFilters`   | `Filter[]`                           | 為 `search` 提供的篩選器，預設值為 `[]`。參閱[篩選器](#filters)。                                                  |
+| `scripts`         | `Record<string, string>`             | 以以下腳本名稱為鍵的 JavaScript 原始碼，未知的鍵會被忽略。                                                         |
+| `authentication`  | `Authentication`                     | 可選的登入方式。                                                                                                   |
+| `configs`         | `Config[]`                           | 使用者可調整並供腳本讀取的設定值，預設值為 `[]`。                                                                  |
+| `getImageHeaders` | `Record<string, string>`             | 如果存在，Mankai 會使用這些標頭下載圖片並略過 `getImage`。                                                         |
+| `cooldown`        | `Cooldown`                           | 可選的請求節流和圖片並行限制。                                                                                     |
+| `capabilities`    | `PluginCapability[]`                 | 外掛模組支援的操作。                                                                                               |
+| `localizations`   | `Record<string, PluginLocalization>` | 按語言標籤提供可選的來源中繼資料覆寫值。參閱[來源中繼資料本地化](/zh-tw/api/localizations/#source-localizations)。 |
 
 <span id="script-format"></span>
 
@@ -195,7 +180,7 @@ interface LoginCookie {
 
 :::note[預設能力]
 
-省略 `capabilities` 時，Mankai 預設啟用 `onlineCheck`、`suggestions`、`list`、`search`、`mangaDetails`、`batchMangas`、`chapter` 和 `image`。若支援篩選、排序、依作者搜尋或 `mangaUpdates`，請將對應的能力與已實作的操作一併明確列出。
+省略 `capabilities` 時，Mankai 預設啟用 `onlineCheck`、`suggestions`、`list`、`search`、`mangaDetails`、`batchMangas`、`chapter` 和 `image`。如果外掛模組提供 `getMangaUpdates`，請將 `mangaUpdates` 與已實作的操作一併明確列出。
 
 :::
 
@@ -207,17 +192,17 @@ interface LoginCookie {
 
 鍵與函式簽名如下。
 
-| 鍵                 | 函式簽名                                                                             | 回傳值                                                             |
-| :----------------- | :----------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
-| `isOnline`         | `isOnline()`                                                                         | `boolean`                                                          |
-| `getSuggestion`    | `getSuggestion(query)`                                                               | `string[]`                                                         |
-| `search`           | `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)` | `Manga[]`                                                          |
-| `getList`          | `getList(page, genre?, status?, customGenre?, sortBy?, customSort?)`                 | `Manga[]`                                                          |
-| `getMangas`        | `getMangas(ids)`                                                                     | `Manga[]`                                                          |
-| `getMangaUpdates`  | `getMangaUpdates(mangas)`                                                            | 包含更新標記、中繼資料局部更新與進度更新的 `MangaUpdateResponse[]` |
-| `getDetailedManga` | `getDetailedManga(id)`                                                               | `DetailedManga`                                                    |
-| `getChapter`       | `getChapter(manga, chapter)`                                                         | `ChapterImage[]`                                                   |
-| `getImage`         | `getImage(url)`                                                                      | Base64 圖片資料或圖片代理請求物件                                  |
+| 鍵                 | 函式簽名                       | 回傳值                                                             |
+| :----------------- | :----------------------------- | :----------------------------------------------------------------- |
+| `isOnline`         | `isOnline()`                   | `boolean`                                                          |
+| `getSuggestion`    | `getSuggestion(query)`         | `string[]`                                                         |
+| `search`           | `search(query, page, filters)` | `Manga[]`                                                          |
+| `getList`          | `getList(page, filters)`       | `Manga[]`                                                          |
+| `getMangas`        | `getMangas(ids)`               | `Manga[]`                                                          |
+| `getMangaUpdates`  | `getMangaUpdates(mangas)`      | 包含更新標記、中繼資料局部更新與進度更新的 `MangaUpdateResponse[]` |
+| `getDetailedManga` | `getDetailedManga(id)`         | `DetailedManga`                                                    |
+| `getChapter`       | `getChapter(manga, chapter)`   | `ChapterImage[]`                                                   |
+| `getImage`         | `getImage(url)`                | Base64 圖片資料或圖片代理請求物件                                  |
 
 以下說明各參數與回傳結果。
 
@@ -239,13 +224,13 @@ export default async function getSuggestion(query) {
 }
 ```
 
-### `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)`
+### `search(query, page, filters)`
 
-按標題或作者搜尋漫畫。`page` 是從 1 開始的頁碼。篩選和排序的取值請參閱[漫畫類型](#genres)、[狀態](#statuses)和[排序方式](#sort-orders)。`genre` 和 `status` 未設定時分別傳入 `null`。當 `isAuthor` 為 `true` 時，搜尋內容源的作者欄位。回傳輕量的 `Manga` 物件陣列。
+搜尋符合 `query` 的漫畫。`page` 是從 1 開始的頁碼。`filters` 是符合 `searchFilters` 的 `FilterValue[]` 陣列（沒有啟用篩選器時為 `[]`）。篩選值格式請參閱[篩選器](#filters)。回傳輕量的 `Manga` 物件陣列。
 
-### `getList(page, genre?, status?, customGenre?, sortBy?, customSort?)`
+### `getList(page, filters)`
 
-回傳內容源的分頁清單，使用與 `search` 相同的篩選和排序參數。在這兩個回呼中，Mankai 都會省略末尾未設定的參數，後續參數有值時則以 `null` 填入中間未設定的參數。
+回傳內容源的分頁清單。`page` 是從 1 開始的頁碼，`filters` 是符合 `listFilters` 的 `FilterValue[]` 陣列（沒有啟用篩選器時為 `[]`）。回傳輕量的 `Manga` 物件陣列。
 
 ### `getMangas(ids)`
 
@@ -274,7 +259,7 @@ interface MangaUpdateRequest {
 
 :::note[局部更新]
 
-提供 `manga` 時必須包含其 `id`，`manga` 上的其餘屬性用於局部更新。Mankai 只將非 `null` 屬性套用到現有的本機漫畫快照，省略或設為 `null` 的屬性會保留現有值。只有 `updates` 為 `true` 時，Mankai 才會將 `manga.latestChapter` 儲存為下次檢查更新的比較基準。對於 `progress`，只有當該漫畫已有已儲存的閱讀進度時，Mankai 才會套用非 `null` 且非負的 `chapterIndex` 和 `chapterCount`；省略、`null` 或負值會保留現有值。回應中未包含的漫畫保持不變。
+提供 `manga` 時必須包含其 `id`，`manga` 上的其餘屬性用於局部更新。Mankai 只將非 `null` 屬性套用到現有的本機漫畫快照，省略或設為 `null` 的屬性會保留現有值。只有 `updates` 為 `true` 時，Mankai 才會將 `manga.latestChapter` 儲存為下次檢查更新的比較基準。對於 `progress`，只有當該漫畫已有已儲存的閱讀進度時，Mankai 才會套用非 `null` 且非負的 `chapterIndex` 和 `chapterCount`。省略、`null` 或負值會保留現有值。回應中未包含的漫畫保持不變。
 
 :::
 
@@ -304,7 +289,7 @@ export default async function getMangaUpdates(mangas) {
 }
 ```
 
-例如，外掛模組可以回傳 `{ id: "completed-series", updates: false, manga: { id: "completed-series", status: 2 } }`，只更新狀態而不顯示未讀更新；也可以包含 `progress: { chapterCount: 24 }` 來更新現有閱讀進度的章節總數。
+例如，外掛模組可以回傳 `{ id: "completed-series", updates: false, manga: { id: "completed-series", status: 2 } }`，只更新狀態而不顯示未讀更新，也可以包含 `progress: { chapterCount: 24 }` 來更新現有閱讀進度的章節總數。
 
 ### `getDetailedManga(id)`
 
@@ -451,7 +436,7 @@ interface DetailedManga {
 
 ### 漫畫類型
 
-`availableGenres` 接受以下預先定義的字串值。在漫畫的 `genres` 中包含這些值時，Mankai 會顯示對應的本地化名稱。`genres` 中的其他字串會作為自訂類型標籤原樣顯示。
+當漫畫的 `genres` 包含以下預先定義的值時，Mankai 會顯示對應的本地化名稱。`genres` 中的其他字串會作為自訂類型標籤原樣顯示。
 
 ```text
 action, romance, yuri, boysLove, otokonoko, schoolLife, adventure,
@@ -459,37 +444,15 @@ harem, speculativeFiction, war, suspense, fanFiction, comedy, magic, horror,
 historical, sports, mature, mecha
 ```
 
-:::note[自訂漫畫類型]
-
-使用 `availableCustomGenres` 提供內容源的自訂類型篩選選項（字串陣列，預設值為 `[]`），並將單部漫畫的自訂類型標籤直接放入 `genres` 陣列中。篩選和排序選項的翻譯方式請參閱[來源中繼資料本地化](/zh-tw/api/localizations/#source-localizations)。
-
-`genre` 為預先定義的漫畫類型或 `"custom"`。選取自訂類型時，`customGenre` 為 `availableCustomGenres` 中選取的名稱。預先定義的類型需要啟用 `listByGenre` 或 `searchByGenre`，自訂類型需要啟用 `listByCustomGenre` 或 `searchByCustomGenre`。
-
-:::
-
 <span id="statuses"></span>
 
 ### 狀態
-
-狀態篩選接受 `1`（連載中）或 `2`（已完結），需要啟用 `listByStatus` 或 `searchByStatus`。
 
 | 名稱        | 值  |
 | :---------- | :-- |
 | `unknown`   | `0` |
 | `onGoing`   | `1` |
 | `completed` | `2` |
-
-<span id="sort-orders"></span>
-
-### 排序方式
-
-`sortBy` 指定排序方式。未設定時採用內容源的預設順序。值為 `"custom"` 時，`customSort` 為 `availableCustomSorts` 中選取的名稱。
-
-| 排序選項     | 排序方式           | 清單能力           | 搜尋能力             |
-| :----------- | :----------------- | :----------------- | :------------------- |
-| `updateTime` | 最近更新的排在前面 | `listByUpdateTime` | `searchByUpdateTime` |
-| `popularity` | 人氣最高的排在前面 | `listByPopularity` | `searchByPopularity` |
-| `custom`     | 內容源自訂順序     | `listByCustomSort` | `searchByCustomSort` |
 
 <span id="reading-directions"></span>
 
@@ -615,11 +578,72 @@ if (!token) {
 await removeValue('temporary-value')
 ```
 
+<span id="filters"></span>
+
+## 篩選器
+
+在清單中使用 `listFilters` 和 `searchFilters` 宣告 Mankai 為 `getList` 和 `search` 顯示的篩選器。Mankai 會將目前啟用的篩選值以 `FilterValue[]` 陣列傳入回呼。
+
+```ts
+interface Filter {
+  key: string
+  name: string
+  description?: string
+  type:
+    | 'number'
+    | 'slider'
+    | 'boolean'
+    | 'select'
+    | 'multiSelect'
+    | 'range'
+    | 'sort'
+  defaultValue?: FilterValueType
+  choices?: { values: string[]; names?: Record<string, string> }
+  number?: { min?: number; max?: number; step?: number }
+  sort?: { supportsDirection?: boolean }
+  localizations?: Record<string, FilterLocalization>
+}
+
+interface FilterRangeValue {
+  min?: number
+  max?: number
+}
+
+interface FilterSortValue {
+  value: string
+  ascending?: boolean
+}
+
+type FilterValueType =
+  number | boolean | string | string[] | FilterRangeValue | FilterSortValue
+
+interface FilterValue {
+  key: string
+  value: FilterValueType
+}
+```
+
+| 類型          | 值                 | 選項                                                                                                                |
+| :------------ | :----------------- | :------------------------------------------------------------------------------------------------------------------ |
+| `number`      | 數字               | `number` 設定可選的 `min`、`max` 和正數 `step`。                                                                    |
+| `slider`      | 數字               | `number` 設定可選的 `min`、`max` 和正數 `step`。預設範圍為 `0` 到 `100`，預設增量為 `1`。                           |
+| `boolean`     | 布林值             | 切換開關。                                                                                                          |
+| `select`      | 字串               | 從 `choices.values` 選擇一個值。                                                                                    |
+| `multiSelect` | 字串陣列           | 從 `choices.values` 選擇零個或多個不同的值，順序與 `choices.values` 一致。                                          |
+| `range`       | `FilterRangeValue` | 開放式或有界的數值區間（`min`、`max`）。`number` 設定可選的 `min`、`max` 和正數 `step`。                            |
+| `sort`        | `FilterSortValue`  | 從 `choices.values` 選擇一個 `value`。設定 `sort.supportsDirection: true` 可選擇 `ascending`（`true` 或 `false`）。 |
+
+每個篩選器都需要非空白的 `key` 和 `name`。`select`、`multiSelect` 和 `sort` 的 `choices.values` 至少要有一個不重複的字串，並可透過 `choices.names` 將值對應為顯示標籤。`defaultValue` 必須與篩選器類型和已宣告的選項相符。
+
+Mankai 會依各篩選器的 `defaultValue` 初始化啟用值，並省略未設定 `defaultValue` 的空篩選器（包括值為 `false` 的布林值、空的 `multiSelect` 陣列以及空的區間）。數值和區間邊界會限制在 `min` 和 `max` 之間並依 `step` 對齊。
+
+在單一篩選器中加入 `localizations` 即可翻譯標籤和選項名稱。請參閱[篩選器本地化](/zh-tw/api/localizations/#filter-localizations)。
+
 <span id="configuration"></span>
 
 ## 設定
 
-透過 `configs` 宣告設定控制項與版面配置。Mankai 使用 `defaultValue`（省略時為 `null`）初始化控制項，儲存使用者在來源設定中的修改，並透過 `getConfigs()` 提供目前值。
+透過 `configs` 宣告設定控制項與版面配置。Mankai 使用 `defaultValue` 初始化控制項，儲存使用者在來源設定中的修改，並透過 `getConfigs()` 提供目前值。未設定 `defaultValue` 的控制項在賦值前不會出現在 `getConfigs()` 中。
 
 ```ts
 interface Config {
@@ -684,7 +708,7 @@ type PageIcon =
 
 :::note[透過 URL 覆寫設定]
 
-透過 URL 匯入外掛模組時，與控制項鍵相符的查詢參數會覆寫其預設值，包括群組和頁面內的控制項。參數值會去除前後空白。布林值將 `true`（不區分大小寫）和 `1` 視為真。數字和滑桿會解析整數或小數，無法解析時保留字串。對於 `multiSelect` 和 `editableList`，請傳入百分比編碼的 JSON 字串陣列。無法解析為陣列的非空值會變成單一項目的陣列，空值會變成 `[]`。文字、密碼、單選值和色彩保留為字串。
+透過 URL 匯入外掛模組時，與控制項鍵相符的查詢參數會覆寫其預設值，包括群組和頁面內的控制項。參數值會去除前後空白。布林值將 `true`（不區分大小寫）和 `1` 視為真。數字和滑桿會解析有限數值，忽略無法解析的值。對於 `multiSelect` 和 `editableList`，請傳入百分比編碼的 JSON 字串陣列。無法解析為陣列的非空值會變成單一項目的陣列，空值會變成 `[]`。文字、密碼、單選值和色彩保留為字串。
 
 :::
 

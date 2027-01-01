@@ -33,9 +33,8 @@ interface ServerInfoResponse {
   repository?: string
   icon?: string
   homePage?: string
-  availableGenres?: Genre[]
-  availableCustomGenres?: string[] // Default: []
-  availableCustomSorts?: string[] // Default: []
+  listFilters?: Filter[] // Default: []
+  searchFilters?: Filter[] // Default: []
   cooldown?: Cooldown
   capabilities?: PluginCapability[]
   localizations?: Record<string, PluginLocalization>
@@ -51,20 +50,7 @@ type PluginCapability =
   | 'onlineCheck'
   | 'suggestions'
   | 'list'
-  | 'listByGenre'
-  | 'listByCustomGenre'
-  | 'listByStatus'
-  | 'listByUpdateTime'
-  | 'listByPopularity'
-  | 'listByCustomSort'
   | 'search'
-  | 'searchByGenre'
-  | 'searchByCustomGenre'
-  | 'searchByStatus'
-  | 'searchByAuthor'
-  | 'searchByUpdateTime'
-  | 'searchByPopularity'
-  | 'searchByCustomSort'
   | 'mangaDetails'
   | 'batchMangas'
   | 'mangaUpdates'
@@ -74,11 +60,13 @@ type PluginCapability =
 
 `default` is the optional minimum delay between non-image plugin calls, expressed in milliseconds. `getImage` configures a separate minimum delay between image calls. `getImageConcurrency` optionally limits the number of concurrent image requests.
 
-The optional `localizations` map overrides source metadata for the app language. The `customGenre` and `customSort` query values come from the active `availableCustomGenres` and `availableCustomSorts` lists. See [Source metadata localizations](/api/localizations/#source-localizations) for fallback rules and supported fields.
+`listFilters` and `searchFilters` declare the filters Mankai shows for `GET /manga` and `GET /search`. See [Filters](#filters) for the filter schema and value encoding.
+
+The optional `localizations` map overrides source metadata for the app language. See [Source metadata localizations](/api/localizations/#source-localizations) for fallback rules and supported fields.
 
 :::note[Capabilities and update checks]
 
-When `capabilities` is omitted, Mankai enables `onlineCheck`, `suggestions`, `list`, `search`, `mangaDetails`, `batchMangas`, `chapter`, and `image`. List any supported filters, sorting options, author search, and `mangaUpdates` explicitly alongside the operations you implement.
+When `capabilities` is omitted, Mankai enables `onlineCheck`, `suggestions`, `list`, `search`, `mangaDetails`, `batchMangas`, `chapter`, and `image`. Include `mangaUpdates` explicitly alongside the operations you implement if the server provides `POST /manga/updates`.
 
 Plugins with either `batchMangas` or `mangaUpdates` can participate in library update checks. Include `mangaUpdates` when the server should control which manga are marked as updated through `POST /manga/updates`. Exclude `mangaUpdates` to use Mankai's default behavior, which calls `POST /manga`, refreshes the returned metadata, and compares the returned latest chapters. The default behavior requires `batchMangas`.
 
@@ -194,18 +182,14 @@ Manga, detailed manga, chapters, and chapter groups can return `localizations`. 
 
 ### `GET /manga`
 
-Retrieve a paginated list of manga with optional genre and status filters and a sort order.
+Retrieve a paginated list of manga with optional filters declared in `listFilters`.
 
 **Query parameters**
 
-| Parameter     | Type     | Default | Required | Description                                                                |
-| :------------ | :------- | :------ | :------- | :------------------------------------------------------------------------- |
-| `page`        | `number` | `1`     | No       | The page number to retrieve.                                               |
-| `genre`       | `string` | Omitted | No       | A built-in genre or `"custom"`.                                            |
-| `customGenre` | `string` | Omitted | No       | Exact custom genre name when `genre=custom`. Requires `listByCustomGenre`. |
-| `status`      | `number` | Omitted | No       | `1` for ongoing or `2` for completed.                                      |
-| `sortBy`      | `string` | Omitted | No       | `updateTime`, `popularity`, or `custom`. See [Sorting](#sorting).          |
-| `customSort`  | `string` | Omitted | No       | Exact custom sort name when `sortBy=custom`.                               |
+| Parameter | Type     | Default | Required | Description                                                                                 |
+| :-------- | :------- | :------ | :------- | :------------------------------------------------------------------------------------------ |
+| `page`    | `number` | `1`     | No       | The page number to retrieve.                                                                |
+| `filters` | `string` | Omitted | No       | JSON-encoded `FilterValue[]` array matching `listFilters`. Omitted when no filters are set. |
 
 **Response — `200 OK`**
 
@@ -282,7 +266,7 @@ Return a `MangaUpdateResponse[]`. Every result must include `id` and `updates`. 
 
 :::note[Partial updates]
 
-When `manga` is provided, include its `id`; all other properties on `manga` are patches. Mankai applies only non-null properties to its existing local manga snapshot, leaving omitted and `null` properties unchanged. `manga.latestChapter` advances the saved update-check baseline only when `updates` is `true`. For `progress`, Mankai applies non-null, non-negative `chapterIndex` and `chapterCount` values only when the manga already has saved reading progress; omitted, `null`, or negative values leave the existing value unchanged. Results omitted from the response are left unchanged.
+When `manga` is provided, include its `id`. All other properties on `manga` are patches. Mankai applies only non-null properties to its existing local manga snapshot, leaving omitted and `null` properties unchanged. `manga.latestChapter` advances the saved update-check baseline only when `updates` is `true`. For `progress`, Mankai applies non-null, non-negative `chapterIndex` and `chapterCount` values only when the manga already has saved reading progress. Omitted, `null`, or negative values leave the existing value unchanged. Results omitted from the response are left unchanged.
 
 :::
 
@@ -440,34 +424,78 @@ Mankai uses a stable, source-unique `id` to identify and cache an image. When `i
 
 ### `GET /search`
 
-Search for manga by title or author.
+Search for manga with optional filters declared in `searchFilters`.
 
 **Query parameters**
 
-| Parameter     | Type      | Default | Required | Description                                                                  |
-| :------------ | :-------- | :------ | :------- | :--------------------------------------------------------------------------- |
-| `query`       | `string`  | `null`  | Yes      | The search query string.                                                     |
-| `page`        | `number`  | `1`     | No       | The page number to retrieve.                                                 |
-| `genre`       | `string`  | Omitted | No       | A built-in genre or `"custom"`.                                              |
-| `customGenre` | `string`  | Omitted | No       | Exact custom genre name when `genre=custom`. Requires `searchByCustomGenre`. |
-| `status`      | `number`  | Omitted | No       | `1` for ongoing or `2` for completed.                                        |
-| `sortBy`      | `string`  | Omitted | No       | `updateTime`, `popularity`, or `custom`. See [Sorting](#sorting).            |
-| `customSort`  | `string`  | Omitted | No       | Exact custom sort name when `sortBy=custom`.                                 |
-| `isAuthor`    | `boolean` | `false` | No       | Search the authors field instead of the title field.                         |
+| Parameter | Type     | Default | Required | Description                                                                                   |
+| :-------- | :------- | :------ | :------- | :-------------------------------------------------------------------------------------------- |
+| `query`   | `string` | `null`  | Yes      | The search query string.                                                                      |
+| `page`    | `number` | `1`     | No       | The page number to retrieve.                                                                  |
+| `filters` | `string` | Omitted | No       | JSON-encoded `FilterValue[]` array matching `searchFilters`. Omitted when no filters are set. |
 
 **Response — `200 OK`**
 
 Returns the same `MangaListResponse` shape as [`GET /manga`](#get-manga).
 
-### Sorting
+## Filters
 
-Mankai omits unset filters and sort parameters. Use the source's default order when `sortBy` is omitted. Built-in genres, custom genres, and status filters require the corresponding `listByGenre`, `searchByGenre`, `listByCustomGenre`, `searchByCustomGenre`, `listByStatus`, or `searchByStatus` capability.
+Use `listFilters` and `searchFilters` in `GET /` to declare the filters available for [`GET /manga`](#get-manga) and [`GET /search`](#get-search). Mankai renders a filter sheet from these definitions and sends active values in the `filters` query parameter as a JSON-encoded `FilterValue[]` array.
 
-| Sort         | Order                       | List capability    | Search capability    |
-| :----------- | :-------------------------- | :----------------- | :------------------- |
-| `updateTime` | Most recently updated first | `listByUpdateTime` | `searchByUpdateTime` |
-| `popularity` | Most popular first          | `listByPopularity` | `searchByPopularity` |
-| `custom`     | Source-defined order        | `listByCustomSort` | `searchByCustomSort` |
+```ts
+interface Filter {
+  key: string
+  name: string
+  description?: string
+  type:
+    | 'number'
+    | 'slider'
+    | 'boolean'
+    | 'select'
+    | 'multiSelect'
+    | 'range'
+    | 'sort'
+  defaultValue?: FilterValueType
+  choices?: { values: string[]; names?: Record<string, string> }
+  number?: { min?: number; max?: number; step?: number }
+  sort?: { supportsDirection?: boolean }
+  localizations?: Record<string, FilterLocalization>
+}
+
+interface FilterRangeValue {
+  min?: number
+  max?: number
+}
+
+interface FilterSortValue {
+  value: string
+  ascending?: boolean
+}
+
+type FilterValueType =
+  number | boolean | string | string[] | FilterRangeValue | FilterSortValue
+
+interface FilterValue {
+  key: string
+  value: FilterValueType
+}
+```
+
+| Type          | Value              | Options                                                                                                                  |
+| :------------ | :----------------- | :----------------------------------------------------------------------------------------------------------------------- |
+| `number`      | Number             | `number` sets optional `min`, `max`, and positive `step`.                                                                |
+| `slider`      | Number             | `number` sets optional `min`, `max`, and positive `step`. Defaults to a range of `0` to `100` and a step of `1`.         |
+| `boolean`     | Boolean            | A toggle.                                                                                                                |
+| `select`      | String             | One value from `choices.values`.                                                                                         |
+| `multiSelect` | Array of strings   | Zero or more distinct values from `choices.values`, ordered to match `choices.values`.                                   |
+| `range`       | `FilterRangeValue` | Open-ended or bounded numeric range (`min`, `max`). `number` sets optional `min`, `max`, and positive `step`.            |
+| `sort`        | `FilterSortValue`  | One `value` from `choices.values`. Set `sort.supportsDirection: true` to allow choosing `ascending` (`true` or `false`). |
+
+Every filter needs a nonblank `key` and a `name`. Use `choices.values` with nonempty unique strings for `select`, `multiSelect`, and `sort`, and use `choices.names` to map those values to display labels. Any `defaultValue` must match the filter type and declared options.
+
+Mankai initializes active filters from each filter's `defaultValue` and omits unset filters without a `defaultValue` (including `false` booleans, empty `multiSelect` arrays, and empty ranges). Numbers and range bounds are clamped to `min` and `max` and snapped to `step`. When no filters are active, the `filters` query parameter is omitted.
+
+Add `localizations` to a filter to translate its labels and choice names. See [Filter localizations](/api/localizations/#filter-localizations).
 
 ## Suggestions
 

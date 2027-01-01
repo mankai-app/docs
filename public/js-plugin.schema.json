@@ -44,15 +44,15 @@
       "type": ["string", "null"],
       "description": "URL of the manifest to check for updates."
     },
-    "availableGenres": {
+    "listFilters": {
       "type": ["array", "null"],
-      "items": { "$ref": "#/definitions/genre" }
+      "description": "Filters offered for getList.",
+      "items": { "$ref": "#/definitions/filter" }
     },
-    "availableCustomGenres": {
-      "$ref": "#/definitions/optionalStringList"
-    },
-    "availableCustomSorts": {
-      "$ref": "#/definitions/optionalStringList"
+    "searchFilters": {
+      "type": ["array", "null"],
+      "description": "Filters offered for search.",
+      "items": { "$ref": "#/definitions/filter" }
     },
     "scripts": {
       "$ref": "#/definitions/scripts"
@@ -87,48 +87,12 @@
       "type": ["array", "null"],
       "items": { "type": "string" }
     },
-    "genre": {
-      "enum": [
-        "action",
-        "romance",
-        "yuri",
-        "boysLove",
-        "otokonoko",
-        "schoolLife",
-        "adventure",
-        "harem",
-        "speculativeFiction",
-        "war",
-        "suspense",
-        "fanFiction",
-        "comedy",
-        "magic",
-        "horror",
-        "historical",
-        "sports",
-        "mature",
-        "mecha"
-      ]
-    },
     "capability": {
       "enum": [
         "onlineCheck",
         "suggestions",
         "list",
-        "listByGenre",
-        "listByCustomGenre",
-        "listByStatus",
-        "listByUpdateTime",
-        "listByPopularity",
-        "listByCustomSort",
         "search",
-        "searchByGenre",
-        "searchByCustomGenre",
-        "searchByStatus",
-        "searchByAuthor",
-        "searchByUpdateTime",
-        "searchByPopularity",
-        "searchByCustomSort",
         "mangaDetails",
         "batchMangas",
         "mangaUpdates",
@@ -499,6 +463,187 @@
         }
       }
     },
+    "filter": {
+      "type": "object",
+      "required": ["key", "name", "type"],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Filter key used in FilterValue entries."
+        },
+        "name": { "type": "string" },
+        "description": { "type": ["string", "null"] },
+        "type": {
+          "enum": [
+            "number",
+            "slider",
+            "boolean",
+            "select",
+            "multiSelect",
+            "range",
+            "sort"
+          ]
+        },
+        "defaultValue": {
+          "description": "Initial filter value sent unless changed by the user."
+        },
+        "choices": {
+          "type": ["object", "null"],
+          "required": ["values"],
+          "description": "Choice values and display labels for select, multiSelect, and sort filters.",
+          "properties": {
+            "values": { "type": "array", "items": { "type": "string" } },
+            "names": {
+              "type": ["object", "null"],
+              "description": "Display labels keyed by a value in choices.values.",
+              "additionalProperties": { "type": "string" }
+            }
+          }
+        },
+        "number": {
+          "type": ["object", "null"],
+          "description": "Bounds and increment for number, slider, and range filters.",
+          "properties": {
+            "min": { "type": ["number", "null"] },
+            "max": { "type": ["number", "null"] },
+            "step": {
+              "type": ["number", "null"],
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "sort": {
+          "type": ["object", "null"],
+          "description": "Sort options for sort filters.",
+          "properties": {
+            "supportsDirection": {
+              "type": ["boolean", "null"],
+              "description": "Allow selecting ascending or descending order when true."
+            }
+          }
+        },
+        "localizations": {
+          "type": ["object", "null"],
+          "description": "Filter label overrides keyed by language tag.",
+          "additionalProperties": { "$ref": "#/definitions/filterLocalization" }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": { "enum": ["select", "multiSelect", "sort"] }
+            }
+          },
+          "then": {
+            "required": ["choices"],
+            "properties": {
+              "choices": {
+                "type": "object",
+                "properties": {
+                  "values": { "minItems": 1, "uniqueItems": true }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": { "enum": ["number", "slider", "range"] }
+            }
+          },
+          "else": { "properties": { "number": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "type": { "enum": ["number", "slider"] } } },
+          "then": {
+            "properties": { "defaultValue": { "type": ["number", "null"] } }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "boolean" } } },
+          "then": {
+            "properties": { "defaultValue": { "type": ["boolean", "null"] } }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "select" } } },
+          "then": {
+            "properties": { "defaultValue": { "type": ["string", "null"] } }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "multiSelect" } } },
+          "then": {
+            "properties": {
+              "defaultValue": {
+                "type": ["array", "null"],
+                "items": { "type": "string" },
+                "uniqueItems": true
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "range" } } },
+          "then": {
+            "properties": {
+              "defaultValue": { "$ref": "#/definitions/filterRangeValue" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "sort" } } },
+          "then": {
+            "properties": {
+              "defaultValue": { "$ref": "#/definitions/filterSortValue" }
+            }
+          },
+          "else": { "properties": { "sort": { "type": "null" } } }
+        }
+      ]
+    },
+    "filterRangeValue": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "properties": {
+            "min": { "type": ["number", "null"] },
+            "max": { "type": ["number", "null"] }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "filterSortValue": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["value"],
+          "properties": {
+            "value": { "type": "string" },
+            "ascending": { "type": ["boolean", "null"] }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "filterLocalization": {
+      "type": "object",
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "description": { "type": ["string", "null"] },
+        "choices": {
+          "type": ["object", "null"],
+          "description": "Translated labels keyed by original option value.",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
     "pluginLocalization": {
       "type": "object",
       "properties": {
@@ -507,13 +652,7 @@
         "authors": { "$ref": "#/definitions/optionalStringList" },
         "repository": { "type": ["string", "null"] },
         "icon": { "type": ["string", "null"] },
-        "homePage": { "type": ["string", "null"] },
-        "availableCustomGenres": {
-          "$ref": "#/definitions/optionalStringList"
-        },
-        "availableCustomSorts": {
-          "$ref": "#/definitions/optionalStringList"
-        }
+        "homePage": { "type": ["string", "null"] }
       }
     },
     "configLocalization": {

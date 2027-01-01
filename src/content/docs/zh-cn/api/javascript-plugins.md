@@ -44,20 +44,7 @@ type PluginCapability =
   | 'onlineCheck'
   | 'suggestions'
   | 'list'
-  | 'listByGenre'
-  | 'listByCustomGenre'
-  | 'listByStatus'
-  | 'listByUpdateTime'
-  | 'listByPopularity'
-  | 'listByCustomSort'
   | 'search'
-  | 'searchByGenre'
-  | 'searchByCustomGenre'
-  | 'searchByStatus'
-  | 'searchByAuthor'
-  | 'searchByUpdateTime'
-  | 'searchByPopularity'
-  | 'searchByCustomSort'
   | 'mangaDetails'
   | 'batchMangas'
   | 'mangaUpdates'
@@ -74,9 +61,8 @@ interface JsPluginManifest {
   icon?: string
   homePage?: string
   updatesUrl?: string
-  availableGenres?: Genre[]
-  availableCustomGenres?: string[]
-  availableCustomSorts?: string[]
+  listFilters?: Filter[]
+  searchFilters?: Filter[]
   scripts?: Partial<Record<ScriptName, string>>
   authentication?: Authentication
   configs?: Config[]
@@ -95,27 +81,26 @@ interface JsPluginManifest {
 
 ### 元数据字段
 
-| 字段                    | 类型                                 | 说明                                                                                                           |
-| :---------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------- |
-| `id`                    | `string`                             | 稳定且全局唯一的插件标识符，也用于划分持久存储的作用域。                                                       |
-| `name`                  | `string`                             | 显示名称，省略时使用 ID。                                                                                      |
-| `version`               | `string`                             | 在应用中显示并用于检查更新的插件版本。                                                                         |
-| `description`           | `string`                             | 在来源设置中显示的简短描述。                                                                                   |
-| `authors`               | `string[]`                           | 插件作者，默认值为 `[]`。                                                                                      |
-| `repository`            | `string`                             | 源代码或项目的网址。                                                                                           |
-| `icon`                  | `string`                             | 自定义来源图标的 HTTP(S) 图片网址。                                                                            |
-| `homePage`              | `string`                             | 来源网站的 HTTP(S) 网址，网站链接优先使用此值而非 `repository`。                                               |
-| `updatesUrl`            | `string`                             | 用于检查更新的清单网址。                                                                                       |
-| `availableGenres`       | `Genre[]`                            | 内容源支持的漫画类型，默认值为 `[]`。                                                                          |
-| `availableCustomGenres` | `string[]`                           | 内容源支持的自定义漫画类型，默认值为 `[]`。                                                                    |
-| `availableCustomSorts`  | `string[]`                           | 内容源提供的自定义排序选项，默认值为 `[]`。                                                                    |
-| `scripts`               | `Record<string, string>`             | 以以下脚本名称为键的 JavaScript 源代码，未知的键会被忽略。                                                     |
-| `authentication`        | `Authentication`                     | 可选的登录方式。                                                                                               |
-| `configs`               | `Config[]`                           | 向脚本提供的用户可配置值，默认值为 `[]`。                                                                      |
-| `getImageHeaders`       | `Record<string, string>`             | 如果存在，Mankai 会使用这些标头下载图片并跳过 `getImage`。                                                     |
-| `cooldown`              | `Cooldown`                           | 可选的请求节流和图片并发限制。                                                                                 |
-| `capabilities`          | `PluginCapability[]`                 | 插件支持的操作。                                                                                               |
-| `localizations`         | `Record<string, PluginLocalization>` | 按语言标签提供可选的来源元数据覆盖值。参阅[来源元数据本地化](/zh-cn/api/localizations/#source-localizations)。 |
+| 字段              | 类型                                 | 说明                                                                                                           |
+| :---------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------- |
+| `id`              | `string`                             | 稳定且全局唯一的插件标识符，也用于划分持久存储的作用域。                                                       |
+| `name`            | `string`                             | 显示名称，省略时使用 ID。                                                                                      |
+| `version`         | `string`                             | 在应用中显示并用于检查更新的插件版本。                                                                         |
+| `description`     | `string`                             | 在来源设置中显示的简短描述。                                                                                   |
+| `authors`         | `string[]`                           | 插件作者，默认值为 `[]`。                                                                                      |
+| `repository`      | `string`                             | 源代码或项目的网址。                                                                                           |
+| `icon`            | `string`                             | 自定义来源图标的 HTTP(S) 图片网址。                                                                            |
+| `homePage`        | `string`                             | 来源网站的 HTTP(S) 网址，网站链接优先使用此值而非 `repository`。                                               |
+| `updatesUrl`      | `string`                             | 用于检查更新的清单网址。                                                                                       |
+| `listFilters`     | `Filter[]`                           | 为 `getList` 提供的筛选器，默认值为 `[]`。参阅[筛选器](#filters)。                                             |
+| `searchFilters`   | `Filter[]`                           | 为 `search` 提供的筛选器，默认值为 `[]`。参阅[筛选器](#filters)。                                              |
+| `scripts`         | `Record<string, string>`             | 以以下脚本名称为键的 JavaScript 源代码，未知的键会被忽略。                                                     |
+| `authentication`  | `Authentication`                     | 可选的登录方式。                                                                                               |
+| `configs`         | `Config[]`                           | 向脚本提供的用户可配置值，默认值为 `[]`。                                                                      |
+| `getImageHeaders` | `Record<string, string>`             | 如果存在，Mankai 会使用这些标头下载图片并跳过 `getImage`。                                                     |
+| `cooldown`        | `Cooldown`                           | 可选的请求节流和图片并发限制。                                                                                 |
+| `capabilities`    | `PluginCapability[]`                 | 插件支持的操作。                                                                                               |
+| `localizations`   | `Record<string, PluginLocalization>` | 按语言标签提供可选的来源元数据覆盖值。参阅[来源元数据本地化](/zh-cn/api/localizations/#source-localizations)。 |
 
 <span id="script-format"></span>
 
@@ -195,7 +180,7 @@ interface LoginCookie {
 
 :::note[默认能力]
 
-省略 `capabilities` 时，Mankai 默认启用 `onlineCheck`、`suggestions`、`list`、`search`、`mangaDetails`、`batchMangas`、`chapter` 和 `image`。如支持筛选、排序、按作者搜索或 `mangaUpdates`，请将相应能力与已实现的操作一同明确列出。
+省略 `capabilities` 时，Mankai 默认启用 `onlineCheck`、`suggestions`、`list`、`search`、`mangaDetails`、`batchMangas`、`chapter` 和 `image`。如果插件提供 `getMangaUpdates`，请将 `mangaUpdates` 与已实现的操作一同明确列出。
 
 :::
 
@@ -207,17 +192,17 @@ interface LoginCookie {
 
 键与函数签名如下。
 
-| 键                 | 函数签名                                                                             | 返回值                                                       |
-| :----------------- | :----------------------------------------------------------------------------------- | :----------------------------------------------------------- |
-| `isOnline`         | `isOnline()`                                                                         | `boolean`                                                    |
-| `getSuggestion`    | `getSuggestion(query)`                                                               | `string[]`                                                   |
-| `search`           | `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)` | `Manga[]`                                                    |
-| `getList`          | `getList(page, genre?, status?, customGenre?, sortBy?, customSort?)`                 | `Manga[]`                                                    |
-| `getMangas`        | `getMangas(ids)`                                                                     | `Manga[]`                                                    |
-| `getMangaUpdates`  | `getMangaUpdates(mangas)`                                                            | 包含更新标记、元数据补丁和进度更新的 `MangaUpdateResponse[]` |
-| `getDetailedManga` | `getDetailedManga(id)`                                                               | `DetailedManga`                                              |
-| `getChapter`       | `getChapter(manga, chapter)`                                                         | `ChapterImage[]`                                             |
-| `getImage`         | `getImage(url)`                                                                      | Base64 图片数据或图片代理请求对象                            |
+| 键                 | 函数签名                       | 返回值                                                       |
+| :----------------- | :----------------------------- | :----------------------------------------------------------- |
+| `isOnline`         | `isOnline()`                   | `boolean`                                                    |
+| `getSuggestion`    | `getSuggestion(query)`         | `string[]`                                                   |
+| `search`           | `search(query, page, filters)` | `Manga[]`                                                    |
+| `getList`          | `getList(page, filters)`       | `Manga[]`                                                    |
+| `getMangas`        | `getMangas(ids)`               | `Manga[]`                                                    |
+| `getMangaUpdates`  | `getMangaUpdates(mangas)`      | 包含更新标记、元数据补丁和进度更新的 `MangaUpdateResponse[]` |
+| `getDetailedManga` | `getDetailedManga(id)`         | `DetailedManga`                                              |
+| `getChapter`       | `getChapter(manga, chapter)`   | `ChapterImage[]`                                             |
+| `getImage`         | `getImage(url)`                | Base64 图片数据或图片代理请求对象                            |
 
 以下说明各参数与返回结果。
 
@@ -239,13 +224,13 @@ export default async function getSuggestion(query) {
 }
 ```
 
-### `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)`
+### `search(query, page, filters)`
 
-按标题或作者搜索漫画。`page` 是从 1 开始的页码。筛选和排序的取值请参阅[漫画类型](#genres)、[状态](#statuses)和[排序方式](#sort-orders)。`genre` 和 `status` 未设置时分别传入 `null`。当 `isAuthor` 为 `true` 时，搜索内容源的作者字段。返回轻量的 `Manga` 对象数组。
+搜索匹配 `query` 的漫画。`page` 是从 1 开始的页码。`filters` 是匹配 `searchFilters` 的 `FilterValue[]` 数组（没有启用筛选器时为 `[]`）。筛选值格式请参阅[筛选器](#filters)。返回轻量的 `Manga` 对象数组。
 
-### `getList(page, genre?, status?, customGenre?, sortBy?, customSort?)`
+### `getList(page, filters)`
 
-返回内容源的分页列表，使用与 `search` 相同的筛选和排序参数。对这两个回调，Mankai 都会省略末尾未设置的参数，后续参数有值时则用 `null` 填充中间未设置的参数。
+返回内容源的分页列表。`page` 是从 1 开始的页码，`filters` 是匹配 `listFilters` 的 `FilterValue[]` 数组（没有启用筛选器时为 `[]`）。返回轻量的 `Manga` 对象数组。
 
 ### `getMangas(ids)`
 
@@ -274,7 +259,7 @@ interface MangaUpdateRequest {
 
 :::note[局部更新]
 
-提供 `manga` 时必须包含其 `id`，`manga` 上的其余属性用于局部更新。Mankai 只将非 `null` 属性应用到现有的本地漫画快照，省略或设为 `null` 的属性会保留现有值。只有 `updates` 为 `true` 时，Mankai 才会将 `manga.latestChapter` 保存为下次检查更新的比较基准。对于 `progress`，只有当该漫画已有已保存的阅读进度时，Mankai 才会应用非 `null` 且非负的 `chapterIndex` 和 `chapterCount`；省略、`null` 或负值会保留现有值。响应中未包含的漫画保持不变。
+提供 `manga` 时必须包含其 `id`，`manga` 上的其余属性用于局部更新。Mankai 只将非 `null` 属性应用到现有的本地漫画快照，省略或设为 `null` 的属性会保留现有值。只有 `updates` 为 `true` 时，Mankai 才会将 `manga.latestChapter` 保存为下次检查更新的比较基准。对于 `progress`，只有当该漫画已有已保存的阅读进度时，Mankai 才会应用非 `null` 且非负的 `chapterIndex` 和 `chapterCount`。省略、`null` 或负值会保留现有值。响应中未包含的漫画保持不变。
 
 :::
 
@@ -304,7 +289,7 @@ export default async function getMangaUpdates(mangas) {
 }
 ```
 
-例如，插件可以返回 `{ id: "completed-series", updates: false, manga: { id: "completed-series", status: 2 } }`，只刷新状态而不显示未读更新；也可以包含 `progress: { chapterCount: 24 }` 来更新现有阅读进度的章节总数。
+例如，插件可以返回 `{ id: "completed-series", updates: false, manga: { id: "completed-series", status: 2 } }`，只刷新状态而不显示未读更新，也可以包含 `progress: { chapterCount: 24 }` 来更新现有阅读进度的章节总数。
 
 ### `getDetailedManga(id)`
 
@@ -451,7 +436,7 @@ interface DetailedManga {
 
 ### 漫画类型
 
-`availableGenres` 接受以下预定义字符串值。在漫画的 `genres` 中包含这些值时，Mankai 会显示对应的本地化名称。`genres` 中的其他字符串会作为自定义类型标签原样显示。
+当漫画的 `genres` 包含以下预定义值时，Mankai 会显示对应的本地化名称。`genres` 中的其他字符串会作为自定义类型标签原样显示。
 
 ```text
 action, romance, yuri, boysLove, otokonoko, schoolLife, adventure,
@@ -459,37 +444,15 @@ harem, speculativeFiction, war, suspense, fanFiction, comedy, magic, horror,
 historical, sports, mature, mecha
 ```
 
-:::note[自定义漫画类型]
-
-使用 `availableCustomGenres` 提供内容源的自定义类型筛选选项（字符串数组，默认值为 `[]`），并将单部漫画的自定义类型标签直接放入 `genres` 数组中。筛选和排序选项的翻译方式请参阅[来源元数据本地化](/zh-cn/api/localizations/#source-localizations)。
-
-`genre` 为预定义漫画类型或 `"custom"`。选择自定义类型时，`customGenre` 为 `availableCustomGenres` 中选中的名称。预定义类型需要启用 `listByGenre` 或 `searchByGenre`，自定义类型需要启用 `listByCustomGenre` 或 `searchByCustomGenre`。
-
-:::
-
 <span id="statuses"></span>
 
 ### 状态
-
-状态筛选接受 `1`（连载中）或 `2`（已完结），需要启用 `listByStatus` 或 `searchByStatus`。
 
 | 名称        | 值  |
 | :---------- | :-- |
 | `unknown`   | `0` |
 | `onGoing`   | `1` |
 | `completed` | `2` |
-
-<span id="sort-orders"></span>
-
-### 排序方式
-
-`sortBy` 指定排序方式。未设置时采用内容源的默认顺序。值为 `"custom"` 时，`customSort` 为 `availableCustomSorts` 中选中的名称。
-
-| 排序选项     | 排序方式           | 列表能力           | 搜索能力             |
-| :----------- | :----------------- | :----------------- | :------------------- |
-| `updateTime` | 最近更新的排在前面 | `listByUpdateTime` | `searchByUpdateTime` |
-| `popularity` | 人气最高的排在前面 | `listByPopularity` | `searchByPopularity` |
-| `custom`     | 内容源自定义顺序   | `listByCustomSort` | `searchByCustomSort` |
 
 <span id="reading-directions"></span>
 
@@ -615,11 +578,72 @@ if (!token) {
 await removeValue('temporary-value')
 ```
 
+<span id="filters"></span>
+
+## 筛选器
+
+在清单中使用 `listFilters` 和 `searchFilters` 声明 Mankai 为 `getList` 和 `search` 显示的筛选器。Mankai 会将当前启用的筛选值作为 `FilterValue[]` 数组传入回调。
+
+```ts
+interface Filter {
+  key: string
+  name: string
+  description?: string
+  type:
+    | 'number'
+    | 'slider'
+    | 'boolean'
+    | 'select'
+    | 'multiSelect'
+    | 'range'
+    | 'sort'
+  defaultValue?: FilterValueType
+  choices?: { values: string[]; names?: Record<string, string> }
+  number?: { min?: number; max?: number; step?: number }
+  sort?: { supportsDirection?: boolean }
+  localizations?: Record<string, FilterLocalization>
+}
+
+interface FilterRangeValue {
+  min?: number
+  max?: number
+}
+
+interface FilterSortValue {
+  value: string
+  ascending?: boolean
+}
+
+type FilterValueType =
+  number | boolean | string | string[] | FilterRangeValue | FilterSortValue
+
+interface FilterValue {
+  key: string
+  value: FilterValueType
+}
+```
+
+| 类型          | 值                 | 选项                                                                                                                  |
+| :------------ | :----------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| `number`      | 数字               | `number` 设置可选的 `min`、`max` 和正数 `step`。                                                                      |
+| `slider`      | 数字               | `number` 设置可选的 `min`、`max` 和正数 `step`。默认范围为 `0` 到 `100`，默认步长为 `1`。                             |
+| `boolean`     | 布尔值             | 开关。                                                                                                                |
+| `select`      | 字符串             | 从 `choices.values` 中选择一个值。                                                                                    |
+| `multiSelect` | 字符串数组         | 从 `choices.values` 中选择零个或多个不同的值，顺序与 `choices.values` 一致。                                          |
+| `range`       | `FilterRangeValue` | 开放式或有界的数值区间（`min`、`max`）。`number` 设置可选的 `min`、`max` 和正数 `step`。                              |
+| `sort`        | `FilterSortValue`  | 从 `choices.values` 中选择一个 `value`。设置 `sort.supportsDirection: true` 可选择 `ascending`（`true` 或 `false`）。 |
+
+每个筛选器都需要非空白的 `key` 和 `name`。`select`、`multiSelect` 和 `sort` 的 `choices.values` 必须包含至少一个不重复的字符串，并可通过 `choices.names` 将值映射为显示标签。`defaultValue` 必须与筛选器类型和已声明的选项匹配。
+
+Mankai 会根据各筛选器的 `defaultValue` 初始化启用值，并省略未设置 `defaultValue` 的空筛选器（包括值为 `false` 的布尔值、空的 `multiSelect` 数组以及空的区间）。数值和区间边界会限制在 `min` 和 `max` 之间并按 `step` 对齐。
+
+在单个筛选器中添加 `localizations` 即可翻译标签和选项名称。请参阅[筛选器本地化](/zh-cn/api/localizations/#filter-localizations)。
+
 <span id="configuration"></span>
 
 ## 配置
 
-通过 `configs` 声明配置控件及其布局。Mankai 使用 `defaultValue`（省略时为 `null`）初始化控件，保存用户在来源设置中的修改，并通过 `getConfigs()` 提供当前值。
+通过 `configs` 声明配置控件及其布局。Mankai 使用 `defaultValue` 初始化控件，保存用户在来源设置中的修改，并通过 `getConfigs()` 提供当前值。未设置 `defaultValue` 的控件在赋值前不会出现在 `getConfigs()` 中。
 
 ```ts
 interface Config {
@@ -684,7 +708,7 @@ type PageIcon =
 
 :::note[通过 URL 覆盖配置]
 
-通过 URL 导入插件时，与控件键匹配的查询参数会覆盖其默认值，包括组和页面内的控件。参数值会去除首尾空白。布尔值将 `true`（不区分大小写）和 `1` 视为真。数字和滑块会解析整数或小数，无法解析时保留字符串。对于 `multiSelect` 和 `editableList`，请传入百分号编码的 JSON 字符串数组。无法解析为数组的非空值会变成单元素数组，空值会变成 `[]`。文本、密码、单选值和颜色保留为字符串。
+通过 URL 导入插件时，与控件键匹配的查询参数会覆盖其默认值，包括组和页面内的控件。参数值会去除首尾空白。布尔值将 `true`（不区分大小写）和 `1` 视为真。数字和滑块会解析有限数值，忽略无法解析的值。对于 `multiSelect` 和 `editableList`，请传入百分号编码的 JSON 字符串数组。无法解析为数组的非空值会变成单元素数组，空值会变成 `[]`。文本、密码、单选值和颜色保留为字符串。
 
 :::
 

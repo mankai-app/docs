@@ -11,6 +11,17 @@ Use `localizations` to translate metadata in JavaScript plugins, Mankai Compatib
 
 Mankai tries the exact language tag, then removes the last subtag until it finds an entry. For example, it tries `zh-Hant-TW`, then `zh-Hant`, then `zh`. Keys are case-sensitive and use hyphens. `zh-TW` does not match `zh-Hant`. In the first matching entry, omitted or `null` fields use the base metadata. If no entry matches, all base values are used.
 
+## Built-in localization keys
+
+Prefix a display string with `l10n:` to resolve it through Mankai's built-in localization table (for example, `l10n:genre`, `l10n:status`, `l10n:sortBy`, or `l10n:action`). Strings without the `l10n:` prefix are displayed as written.
+
+Mankai resolves `l10n:` strings on:
+
+- Source metadata: `name`, `description`, and `authors`
+- Filter labels: `name`, `description`, and `choices.names` (including localized overrides)
+- Configuration labels: `name`, `description`, `group.footer`, `text.placeholder`, `list.placeholder`, and `choices.names` (including localized overrides)
+- Manga, detailed manga, chapters, and chapter groups: `title`, `description`, `authors`, `genres`, `remarks`, chapter `title`, and chapter group `title`
+
 <span id="source-localizations"></span>
 
 ## Source metadata localizations
@@ -25,16 +36,10 @@ interface PluginLocalization {
   repository?: string
   icon?: string
   homePage?: string
-  availableCustomGenres?: string[]
-  availableCustomSorts?: string[]
 }
 ```
 
-In JavaScript plugins and Mankai Compatible sources, a localized `availableCustomGenres` replaces the entire base filter list. Use `[]` to offer no custom genre filters for that language. Mankai sends the selected string as `customGenre` in list and search calls, so accept the strings from every filter list you publish.
-
-A localized `availableCustomSorts` replaces the entire base list of custom sorts for JavaScript plugins and Mankai Compatible sources, including editor-enabled sources. Use `[]` to hide custom sort options for that language. Mankai sends the selected string as `customSort` in list and search calls. Accept the strings from every sort list you publish.
-
-JavaScript plugins and remote image processors can translate labels in [each configuration entry](#configuration-localizations). Mankai Compatible sources use the app’s built-in sign-in fields.
+JavaScript plugins and Mankai Compatible sources can translate labels in [each filter](#filter-localizations). JavaScript plugins and remote image processors can translate labels in [each configuration entry](#configuration-localizations). Mankai Compatible sources use the app’s built-in sign-in fields.
 
 ## Remote image processor localizations
 
@@ -57,6 +62,20 @@ Add `localizations` to a Core ML model's metadata JSON. Mankai uses the app lang
 interface CoreMLModelLocalization {
   name?: string
   description?: string
+}
+```
+
+## Filter localizations
+
+For a JavaScript plugin or Mankai Compatible source, add `localizations` to each filter entry in `listFilters` or `searchFilters` that you want to translate. Its keys are language tags and follow the [language matching rules](#language-matching).
+
+Use `choices` to map original `choices.values` to translated labels for `select`, `multiSelect`, and `sort` filters. An option without a translation uses its base display label, or its original value if no display label was set. Mankai keeps the original filter keys and option values in `FilterValue[]`.
+
+```ts
+interface FilterLocalization {
+  name?: string
+  description?: string
+  choices?: Record<string, string>
 }
 ```
 

@@ -44,20 +44,7 @@ type PluginCapability =
   | 'onlineCheck'
   | 'suggestions'
   | 'list'
-  | 'listByGenre'
-  | 'listByCustomGenre'
-  | 'listByStatus'
-  | 'listByUpdateTime'
-  | 'listByPopularity'
-  | 'listByCustomSort'
   | 'search'
-  | 'searchByGenre'
-  | 'searchByCustomGenre'
-  | 'searchByStatus'
-  | 'searchByAuthor'
-  | 'searchByUpdateTime'
-  | 'searchByPopularity'
-  | 'searchByCustomSort'
   | 'mangaDetails'
   | 'batchMangas'
   | 'mangaUpdates'
@@ -74,9 +61,8 @@ interface JsPluginManifest {
   icon?: string
   homePage?: string
   updatesUrl?: string
-  availableGenres?: Genre[]
-  availableCustomGenres?: string[]
-  availableCustomSorts?: string[]
+  listFilters?: Filter[]
+  searchFilters?: Filter[]
   scripts?: Partial<Record<ScriptName, string>>
   authentication?: Authentication
   configs?: Config[]
@@ -93,27 +79,26 @@ interface JsPluginManifest {
 
 ### メタデータのフィールド
 
-| フィールド              | 型                                   | 説明                                                                                                                        |
-| :---------------------- | :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
-| `id`                    | `string`                             | 変更されない、全体で一意なプラグイン識別子です。永続ストレージの保存範囲の識別にも使います。                                |
-| `name`                  | `string`                             | 表示名です。省略すると ID を使います。                                                                                      |
-| `version`               | `string`                             | アプリに表示され、更新の比較に使われるプラグインのバージョンです。                                                          |
-| `description`           | `string`                             | ソース設定に表示する短い説明です。                                                                                          |
-| `authors`               | `string[]`                           | プラグインの作者です。既定値は `[]` です。                                                                                  |
-| `repository`            | `string`                             | ソースコードまたはプロジェクトの URL です。                                                                                 |
-| `icon`                  | `string`                             | ソースのカスタムアイコンを指定する HTTP(S) URL です。                                                                       |
-| `homePage`              | `string`                             | ソースのウェブサイトの HTTP(S) URL です。ウェブサイトへのリンクには `repository` より優先して使われます。                   |
-| `updatesUrl`            | `string`                             | 更新確認に使うマニフェストの URL です。                                                                                     |
-| `availableGenres`       | `Genre[]`                            | ソースが対応するジャンルです。既定値は `[]` です。                                                                          |
-| `availableCustomGenres` | `string[]`                           | ソースが対応するカスタムジャンルです。既定値は `[]` です。                                                                  |
-| `availableCustomSorts`  | `string[]`                           | ソース独自の並び替え候補です。既定値は `[]` です。                                                                          |
-| `scripts`               | `Record<string, string>`             | 下記のスクリプト名をキーとする JavaScript ソースです。未知のキーは無視されます。                                            |
-| `authentication`        | `Authentication`                     | 任意のログイン方式。                                                                                                        |
-| `configs`               | `Config[]`                           | ユーザーが変更でき、スクリプトから参照できる設定です。既定値は `[]` です。                                                  |
-| `getImageHeaders`       | `Record<string, string>`             | 指定すると、Mankai はこのヘッダーを使って画像を取得し、`getImage` を省略します。                                            |
-| `cooldown`              | `Cooldown`                           | 任意のリクエスト間隔と画像の同時取得数の制限です。                                                                          |
-| `capabilities`          | `PluginCapability[]`                 | プラグインが対応する操作です。                                                                                              |
-| `localizations`         | `Record<string, PluginLocalization>` | 言語タグごとのソースメタデータの上書きです。[ローカライズ](/ja/api/localizations/#source-localizations)を参照してください。 |
+| フィールド        | 型                                   | 説明                                                                                                                        |
+| :---------------- | :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| `id`              | `string`                             | 変更されない、全体で一意なプラグイン識別子です。永続ストレージの保存範囲の識別にも使います。                                |
+| `name`            | `string`                             | 表示名です。省略すると ID を使います。                                                                                      |
+| `version`         | `string`                             | アプリに表示され、更新の比較に使われるプラグインのバージョンです。                                                          |
+| `description`     | `string`                             | ソース設定に表示する短い説明です。                                                                                          |
+| `authors`         | `string[]`                           | プラグインの作者です。既定値は `[]` です。                                                                                  |
+| `repository`      | `string`                             | ソースコードまたはプロジェクトの URL です。                                                                                 |
+| `icon`            | `string`                             | ソースのカスタムアイコンを指定する HTTP(S) URL です。                                                                       |
+| `homePage`        | `string`                             | ソースのウェブサイトの HTTP(S) URL です。ウェブサイトへのリンクには `repository` より優先して使われます。                   |
+| `updatesUrl`      | `string`                             | 更新確認に使うマニフェストの URL です。                                                                                     |
+| `listFilters`     | `Filter[]`                           | `getList` で提供するフィルターです。既定値は `[]` です。[フィルター](#filters)を参照してください。                          |
+| `searchFilters`   | `Filter[]`                           | `search` で提供するフィルターです。既定値は `[]` です。[フィルター](#filters)を参照してください。                           |
+| `scripts`         | `Record<string, string>`             | 下記のスクリプト名をキーとする JavaScript ソースです。未知のキーは無視されます。                                            |
+| `authentication`  | `Authentication`                     | 任意のログイン方式。                                                                                                        |
+| `configs`         | `Config[]`                           | ユーザーが変更でき、スクリプトから参照できる設定です。既定値は `[]` です。                                                  |
+| `getImageHeaders` | `Record<string, string>`             | 指定すると、Mankai はこのヘッダーを使って画像を取得し、`getImage` を省略します。                                            |
+| `cooldown`        | `Cooldown`                           | 任意のリクエスト間隔と画像の同時取得数の制限です。                                                                          |
+| `capabilities`    | `PluginCapability[]`                 | プラグインが対応する操作です。                                                                                              |
+| `localizations`   | `Record<string, PluginLocalization>` | 言語タグごとのソースメタデータの上書きです。[ローカライズ](/ja/api/localizations/#source-localizations)を参照してください。 |
 
 ### スクリプトの形式
 
@@ -189,7 +174,7 @@ interface LoginCookie {
 
 :::note[既定の機能]
 
-`capabilities` を省略すると、Mankai は `onlineCheck`、`suggestions`、`list`、`search`、`mangaDetails`、`batchMangas`、`chapter`、`image` を有効にします。絞り込み、並び替え、作者検索、`mangaUpdates` に対応する場合は、実装する操作とともに明示的に指定してください。
+`capabilities` を省略すると、Mankai は `onlineCheck`、`suggestions`、`list`、`search`、`mangaDetails`、`batchMangas`、`chapter`、`image` を有効にします。プラグインが `getMangaUpdates` を提供する場合は、実装する操作とともに `mangaUpdates` を明示的に指定してください。
 
 :::
 
@@ -201,17 +186,17 @@ interface LoginCookie {
 
 キーと関数シグネチャは次のとおりです。
 
-| キー               | 関数シグネチャ                                                                       | 戻り値                                                               |
-| :----------------- | :----------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
-| `isOnline`         | `isOnline()`                                                                         | `boolean`                                                            |
-| `getSuggestion`    | `getSuggestion(query)`                                                               | `string[]`                                                           |
-| `search`           | `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)` | `Manga[]`                                                            |
-| `getList`          | `getList(page, genre?, status?, customGenre?, sortBy?, customSort?)`                 | `Manga[]`                                                            |
-| `getMangas`        | `getMangas(ids)`                                                                     | `Manga[]`                                                            |
-| `getMangaUpdates`  | `getMangaUpdates(mangas)`                                                            | 更新フラグ・メタデータの差分・進捗更新を含む `MangaUpdateResponse[]` |
-| `getDetailedManga` | `getDetailedManga(id)`                                                               | `DetailedManga`                                                      |
-| `getChapter`       | `getChapter(manga, chapter)`                                                         | `ChapterImage[]`                                                     |
-| `getImage`         | `getImage(url)`                                                                      | Base64 画像データ、または画像プロキシリクエストのオブジェクト        |
+| キー               | 関数シグネチャ                 | 戻り値                                                               |
+| :----------------- | :----------------------------- | :------------------------------------------------------------------- |
+| `isOnline`         | `isOnline()`                   | `boolean`                                                            |
+| `getSuggestion`    | `getSuggestion(query)`         | `string[]`                                                           |
+| `search`           | `search(query, page, filters)` | `Manga[]`                                                            |
+| `getList`          | `getList(page, filters)`       | `Manga[]`                                                            |
+| `getMangas`        | `getMangas(ids)`               | `Manga[]`                                                            |
+| `getMangaUpdates`  | `getMangaUpdates(mangas)`      | 更新フラグ・メタデータの差分・進捗更新を含む `MangaUpdateResponse[]` |
+| `getDetailedManga` | `getDetailedManga(id)`         | `DetailedManga`                                                      |
+| `getChapter`       | `getChapter(manga, chapter)`   | `ChapterImage[]`                                                     |
+| `getImage`         | `getImage(url)`                | Base64 画像データ、または画像プロキシリクエストのオブジェクト        |
 
 各引数と戻り値の詳細を以下に説明します。
 
@@ -233,13 +218,13 @@ export default async function getSuggestion(query) {
 }
 ```
 
-### `search(query, page, genre?, status?, isAuthor, customGenre?, sortBy?, customSort?)`
+### `search(query, page, filters)`
 
-タイトルまたは作者で漫画を検索します。`page` は 1 から始まるページ番号です。絞り込みや並び替えに指定できる値については、[ジャンル](#ジャンル)、[状態](#状態)、[並び順](#sort-orders)を参照してください。`genre` と `status` が未指定の場合は、それぞれ `null` が渡されます。`isAuthor` が `true` の場合は、ソースの作者フィールドを検索します。簡易情報を持つ `Manga` オブジェクトの配列を返します。
+`query` に一致する漫画を検索します。`page` は 1 から始まるページ番号です。`filters` は `searchFilters` に対応する `FilterValue[]` 配列です（有効なフィルターがない場合は `[]`）。値の形式については、[フィルター](#filters)を参照してください。簡易情報を持つ `Manga` オブジェクトの配列を返します。
 
-### `getList(page, genre?, status?, customGenre?, sortBy?, customSort?)`
+### `getList(page, filters)`
 
-ソースからページ単位の一覧を返します。絞り込みと並び替えの引数は `search` と同じです。どちらのコールバックでも、Mankai は末尾の未指定引数を省略し、後続の値がある場合は途中の未指定引数に `null` を渡します。
+ソースからページ単位の一覧を返します。`page` は 1 から始まるページ番号で、`filters` は `listFilters` に対応する `FilterValue[]` 配列です（有効なフィルターがない場合は `[]`）。簡易情報を持つ `Manga` オブジェクトの配列を返します。
 
 ### `getMangas(ids)`
 
@@ -441,7 +426,7 @@ interface DetailedManga {
 
 ### ジャンル
 
-`availableGenres` で使える定義済みの文字列は次のとおりです。漫画の `genres` にこれらの値を含めると、Mankai はローカライズされた名前を表示します。それ以外の文字列はカスタムジャンルのラベルとしてそのまま表示されます。
+漫画の `genres` に次の定義済みの値を含めると、Mankai はローカライズされた名前を表示します。それ以外の文字列はカスタムジャンルのラベルとしてそのまま表示されます。
 
 ```text
 action, romance, yuri, boysLove, otokonoko, schoolLife, adventure,
@@ -449,35 +434,13 @@ harem, speculativeFiction, war, suspense, fanFiction, comedy, magic, horror,
 historical, sports, mature, mecha
 ```
 
-:::note[カスタムジャンル]
-
-`availableCustomGenres` にはソース独自のジャンルの絞り込み候補（文字列の配列、既定値は `[]`）を入れ、各漫画のカスタムジャンルラベルは `genres` 配列に直接含めてください。絞り込みや並び替えの候補を翻訳するには、[ソースメタデータのローカライズ](/ja/api/localizations/#source-localizations)を参照してください。
-
-`genre` には定義済みのジャンルまたは `"custom"` が入ります。カスタムジャンルの場合、`customGenre` には `availableCustomGenres` で選択された名前が入ります。定義済みのジャンルには `listByGenre` または `searchByGenre`、カスタムジャンルには `listByCustomGenre` または `searchByCustomGenre` を有効にしてください。
-
-:::
-
 ### 状態
-
-連載状況で絞り込む場合は、連載中に `1`、完結に `2` を使います。絞り込みには `listByStatus` または `searchByStatus` を有効にしてください。
 
 | 名前        | 値  |
 | :---------- | :-- |
 | `unknown`   | `0` |
 | `onGoing`   | `1` |
 | `completed` | `2` |
-
-<span id="sort-orders"></span>
-
-### 並び順
-
-`sortBy` は並び順を指定します。未指定の場合は、ソースの既定の順序を使います。`"custom"` の場合、`customSort` には `availableCustomSorts` で選択された名前が入ります。
-
-| 並び替え     | 並び順           | 一覧の機能         | 検索の機能           |
-| :----------- | :--------------- | :----------------- | :------------------- |
-| `updateTime` | 更新が新しい順   | `listByUpdateTime` | `searchByUpdateTime` |
-| `popularity` | 人気が高い順     | `listByPopularity` | `searchByPopularity` |
-| `custom`     | ソース独自の順序 | `listByCustomSort` | `searchByCustomSort` |
 
 ### 閲覧方向
 
@@ -597,11 +560,72 @@ if (!token) {
 await removeValue('temporary-value')
 ```
 
+<span id="filters"></span>
+
+## フィルター
+
+マニフェストの `listFilters` と `searchFilters` で、`getList` と `search` に表示するフィルターを宣言します。Mankai は有効なフィルター値を `FilterValue[]` 配列としてコールバックに渡します。
+
+```ts
+interface Filter {
+  key: string
+  name: string
+  description?: string
+  type:
+    | 'number'
+    | 'slider'
+    | 'boolean'
+    | 'select'
+    | 'multiSelect'
+    | 'range'
+    | 'sort'
+  defaultValue?: FilterValueType
+  choices?: { values: string[]; names?: Record<string, string> }
+  number?: { min?: number; max?: number; step?: number }
+  sort?: { supportsDirection?: boolean }
+  localizations?: Record<string, FilterLocalization>
+}
+
+interface FilterRangeValue {
+  min?: number
+  max?: number
+}
+
+interface FilterSortValue {
+  value: string
+  ascending?: boolean
+}
+
+type FilterValueType =
+  number | boolean | string | string[] | FilterRangeValue | FilterSortValue
+
+interface FilterValue {
+  key: string
+  value: FilterValueType
+}
+```
+
+| 型            | 値                 | オプション                                                                                                                         |
+| :------------ | :----------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| `number`      | 数値               | `number` で任意の `min`、`max`、正の `step` を指定します。                                                                         |
+| `slider`      | 数値               | `number` で任意の `min`、`max`、正の `step` を指定します。既定の範囲は `0` ～ `100`、刻み幅は `1` です。                           |
+| `boolean`     | 真偽値             | オンとオフを切り替えます。                                                                                                         |
+| `select`      | 文字列             | `choices.values` から 1 つの値を選びます。                                                                                         |
+| `multiSelect` | 文字列の配列       | `choices.values` から重複なしで 0 個以上の値を選びます。順番は `choices.values` に揃えられます。                                   |
+| `range`       | `FilterRangeValue` | 片側または両側を指定できる数値範囲（`min`、`max`）です。`number` で任意の `min`、`max`、正の `step` を指定します。                 |
+| `sort`        | `FilterSortValue`  | `choices.values` から 1 つの `value` を選びます。`sort.supportsDirection: true` で `ascending`（`true` / `false`）を指定できます。 |
+
+各フィルターには空白だけではない `key` と `name` が必要です。`select`、`multiSelect`、`sort` では `choices.values` に重複しない 1 つ以上の文字列を指定し、`choices.names` で各値の表示名を指定できます。`defaultValue` を指定する場合は、フィルターの型と宣言済みのオプションに一致する必要があります。
+
+Mankai は各フィルターの `defaultValue` で初期値を設定し、`defaultValue` のない未設定フィルター（`false` の `boolean`、空の `multiSelect` 配列、空の `range` を含む）を省略します。数値や範囲の境界は `min` と `max` の範囲に収められ、`step` に合わせて丸められます。
+
+ラベルや選択肢の表示名を翻訳するには、各フィルターに `localizations` を追加します。[フィルターのローカライズ](/ja/api/localizations/#filter-localizations)を参照してください。
+
 <span id="configuration"></span>
 
 ## 設定
 
-`configs` で設定項目と画面の構成を宣言します。Mankai は `defaultValue`（省略時は `null`）で設定を初期化し、ソース設定での変更を保存して、現在値を `getConfigs()` から返します。
+`configs` で設定項目と画面の構成を宣言します。Mankai は `defaultValue` で設定を初期化し、ソース設定での変更を保存して、現在値を `getConfigs()` から返します。`defaultValue` のない設定項目は、値が設定されるまで `getConfigs()` から省略されます。
 
 ```ts
 interface Config {
@@ -666,7 +690,7 @@ type PageIcon =
 
 :::note[URL による設定の上書き]
 
-URL からプラグインをインポートするときは、キーが一致するクエリパラメーターで、グループやページ内の設定項目も含めて既定値を上書きできます。値の前後の空白は取り除かれます。真偽値では `true`（大文字・小文字を区別しない）と `1` が真になります。数値とスライダーは整数または小数として解析され、解析できない値は文字列のままです。`multiSelect` と `editableList` には JSON の文字列配列をパーセントエンコードして渡します。配列として解析できない空でない値は 1 要素の配列になり、空の値は `[]` になります。テキスト、パスワード、単一選択、色は文字列のままです。
+URL からプラグインをインポートするときは、キーが一致するクエリパラメーターで、グループやページ内の設定項目も含めて既定値を上書きできます。値の前後の空白は取り除かれます。真偽値では `true`（大文字・小文字を区別しない）と `1` が真になります。数値とスライダーは有限の数値として解析され、解析できない値は無視されます。`multiSelect` と `editableList` には JSON の文字列配列をパーセントエンコードして渡します。配列として解析できない空でない値は 1 要素の配列になり、空の値は `[]` になります。テキスト、パスワード、単一選択、色は文字列のままです。
 
 :::
 

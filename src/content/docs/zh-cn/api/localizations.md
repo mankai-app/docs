@@ -13,6 +13,19 @@ JavaScript 插件、Mankai 兼容服务器、远程图片处理器、Core ML 模
 
 Mankai 先尝试完整语言标签，再逐步移除最后一个子标签，例如 `zh-Hant-TW` → `zh-Hant` → `zh`。键区分大小写，并使用连字符。`zh-TW` 不会匹配 `zh-Hant`。在首个匹配的条目中，省略或为 `null` 的字段使用基础元数据，不会从其他语言条目补齐。没有匹配条目时使用全部基础值。
 
+<span id="built-in-localization-keys"></span>
+
+## 内置本地化键
+
+在显示字符串前加上 `l10n:` 前缀，即可通过 Mankai 内置本地化表解析文本（例如 `l10n:genre`、`l10n:status`、`l10n:sortBy` 或 `l10n:action`）。不带 `l10n:` 前缀的字符串会原样显示。
+
+Mankai 会在以下位置解析 `l10n:` 字符串：
+
+- 来源元数据：`name`、`description` 和 `authors`
+- 筛选器标签：`name`、`description` 和 `choices.names`（包含本地化覆盖项）
+- 配置标签：`name`、`description`、`group.footer`、`text.placeholder`、`list.placeholder` 和 `choices.names`（包含本地化覆盖项）
+- 漫画、漫画详情、章节与章节组：`title`、`description`、`authors`、`genres`、`remarks`、章节 `title` 以及章节组 `title`
+
 <span id="source-localizations"></span>
 
 ## 来源元数据本地化
@@ -27,16 +40,10 @@ interface PluginLocalization {
   repository?: string
   icon?: string
   homePage?: string
-  availableCustomGenres?: string[]
-  availableCustomSorts?: string[]
 }
 ```
 
-对于 JavaScript 插件和 Mankai 兼容来源，本地化的 `availableCustomGenres` 会替换整个基础筛选列表。如需在该语言下隐藏自定义类型筛选选项，请设为 `[]`。Mankai 在获取列表和搜索时会将选中的字符串作为 `customGenre` 传递，因此请支持所有已提供的筛选列表中的字符串。
-
-对于 JavaScript 插件和 Mankai 兼容来源，本地化的 `availableCustomSorts` 会替换整个基础自定义排序列表，支持编辑器的来源也适用。将其设为 `[]` 可隐藏该语言下的自定义排序选项。Mankai 在获取列表和搜索时会将选中的字符串作为 `customSort` 传递，因此请支持所有已提供的排序列表中的字符串。
-
-JavaScript 插件和远程图片处理器可在[各配置项](#configuration-localizations)中翻译标签。Mankai 兼容来源使用应用内置的登录字段。
+JavaScript 插件和 Mankai 兼容来源可在[各筛选器](#filter-localizations)中翻译标签。JavaScript 插件和远程图片处理器可在[各配置项](#configuration-localizations)中翻译标签。Mankai 兼容来源使用应用内置的登录字段。
 
 <span id="remote-image-processor-localizations"></span>
 
@@ -63,6 +70,22 @@ interface RemoteLocalization {
 interface CoreMLModelLocalization {
   name?: string
   description?: string
+}
+```
+
+<span id="filter-localizations"></span>
+
+## 筛选器本地化
+
+在 JavaScript 插件或 Mankai 兼容来源中，为 `listFilters` 或 `searchFilters` 里需要翻译的筛选器添加 `localizations`。其键为语言标签，遵循[语言匹配规则](#language-matching)。
+
+对于 `select`、`multiSelect` 和 `sort` 筛选器，在 `choices` 中以 `choices.values` 的原始值为键，填写翻译后的标签。某个选项缺少翻译时，使用其基础显示标签。若未设置显示标签，则显示原始值。`FilterValue[]` 会保留原始筛选器键和选项值。
+
+```ts
+interface FilterLocalization {
+  name?: string
+  description?: string
+  choices?: Record<string, string>
 }
 ```
 

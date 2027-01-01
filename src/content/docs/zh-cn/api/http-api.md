@@ -33,9 +33,8 @@ interface ServerInfoResponse {
   repository?: string
   icon?: string
   homePage?: string
-  availableGenres?: Genre[]
-  availableCustomGenres?: string[] // Default: []
-  availableCustomSorts?: string[] // Default: []
+  listFilters?: Filter[] // Default: []
+  searchFilters?: Filter[] // Default: []
   cooldown?: Cooldown
   capabilities?: PluginCapability[]
   localizations?: Record<string, PluginLocalization>
@@ -51,20 +50,7 @@ type PluginCapability =
   | 'onlineCheck'
   | 'suggestions'
   | 'list'
-  | 'listByGenre'
-  | 'listByCustomGenre'
-  | 'listByStatus'
-  | 'listByUpdateTime'
-  | 'listByPopularity'
-  | 'listByCustomSort'
   | 'search'
-  | 'searchByGenre'
-  | 'searchByCustomGenre'
-  | 'searchByStatus'
-  | 'searchByAuthor'
-  | 'searchByUpdateTime'
-  | 'searchByPopularity'
-  | 'searchByCustomSort'
   | 'mangaDetails'
   | 'batchMangas'
   | 'mangaUpdates'
@@ -74,11 +60,13 @@ type PluginCapability =
 
 `default` 是插件执行非图片操作时两次调用之间的最小间隔，以毫秒为单位。`getImage` 单独设置图片请求之间的最小间隔。`getImageConcurrency` 可限制并发图片请求数量。
 
-可选的 `localizations` 映射按应用语言覆盖来源元数据。`customGenre` 和 `customSort` 查询参数的值来自当前的 `availableCustomGenres` 和 `availableCustomSorts` 列表。支持的字段和回退规则请参阅[来源元数据本地化](/zh-cn/api/localizations/#source-localizations)。
+`listFilters` 和 `searchFilters` 声明 Mankai 在 `GET /manga` 和 `GET /search` 中显示的筛选器。筛选器结构和值编码请参阅[筛选器](#filters)。
+
+可选的 `localizations` 映射按应用语言覆盖来源元数据。支持的字段和回退规则请参阅[来源元数据本地化](/zh-cn/api/localizations/#source-localizations)。
 
 :::note[能力与更新检查]
 
-省略 `capabilities` 时，Mankai 默认启用 `onlineCheck`、`suggestions`、`list`、`search`、`mangaDetails`、`batchMangas`、`chapter` 和 `image`。如支持筛选、排序、按作者搜索或 `mangaUpdates`，请将相应能力与已实现的操作一同明确列出。
+省略 `capabilities` 时，Mankai 默认启用 `onlineCheck`、`suggestions`、`list`、`search`、`mangaDetails`、`batchMangas`、`chapter` 和 `image`。如果服务器提供 `POST /manga/updates`，请将 `mangaUpdates` 与已实现的操作一同明确列出。
 
 支持 `batchMangas` 或 `mangaUpdates` 的插件可以参与书库更新检查。如果需要服务器通过 `POST /manga/updates` 决定哪些漫画应标记为有更新，请包含 `mangaUpdates`。省略 `mangaUpdates` 时，Mankai 使用默认行为，调用 `POST /manga`、刷新返回的元数据并比较返回的最新章节。默认行为要求支持 `batchMangas`。
 
@@ -198,18 +186,14 @@ Mankai 检测到匹配的 Cookie 后会关闭登录页面，并在 API 请求中
 
 ### `GET /manga`
 
-获取分页漫画列表，可按类型和状态筛选并指定排序方式。
+获取分页漫画列表，可选附带在 `listFilters` 中声明的筛选条件。
 
 **查询参数**
 
-| 参数          | 类型     | 默认值 | 必填 | 说明                                                                      |
-| :------------ | :------- | :----- | :--- | :------------------------------------------------------------------------ |
-| `page`        | `number` | `1`    | 否   | 要获取的页码。                                                            |
-| `genre`       | `string` | 省略   | 否   | 预定义漫画类型或 `"custom"`。                                             |
-| `customGenre` | `string` | 省略   | 否   | `genre=custom` 时指定完整的自定义类型名称，需要启用 `listByCustomGenre`。 |
-| `status`      | `number` | 省略   | 否   | `1` 表示连载中，`2` 表示已完结。                                          |
-| `sortBy`      | `string` | 省略   | 否   | `updateTime`、`popularity` 或 `custom`。参阅[排序](#sorting)。            |
-| `customSort`  | `string` | 省略   | 否   | `sortBy=custom` 时指定完整的自定义排序名称。                              |
+| 参数      | 类型     | 默认值 | 必填 | 说明                                                                             |
+| :-------- | :------- | :----- | :--- | :------------------------------------------------------------------------------- |
+| `page`    | `number` | `1`    | 否   | 要获取的页码。                                                                   |
+| `filters` | `string` | 省略   | 否   | 匹配 `listFilters` 的 JSON 编码 `FilterValue[]` 数组。未设置任何筛选条件时省略。 |
 
 **响应 — `200 OK`**
 
@@ -286,7 +270,7 @@ type MangaUpdatesRequest = MangaUpdateRequest[]
 
 :::note[局部更新]
 
-提供 `manga` 时必须包含其 `id`，`manga` 上的其余属性用于局部更新。Mankai 只将非 `null` 属性应用到现有的本地漫画快照，省略或设为 `null` 的属性会保留现有值。只有 `updates` 为 `true` 时，Mankai 才会将 `manga.latestChapter` 保存为下次检查更新的比较基准。对于 `progress`，只有当该漫画已有已保存的阅读进度时，Mankai 才会应用非 `null` 且非负的 `chapterIndex` 和 `chapterCount`；省略、`null` 或负值会保留现有值。响应中未包含的漫画保持不变。
+提供 `manga` 时必须包含其 `id`，`manga` 上的其余属性用于局部更新。Mankai 只将非 `null` 属性应用到现有的本地漫画快照，省略或设为 `null` 的属性会保留现有值。只有 `updates` 为 `true` 时，Mankai 才会将 `manga.latestChapter` 保存为下次检查更新的比较基准。对于 `progress`，只有当该漫画已有已保存的阅读进度时，Mankai 才会应用非 `null` 且非负的 `chapterIndex` 和 `chapterCount`。省略、`null` 或负值会保留现有值。响应中未包含的漫画保持不变。
 
 :::
 
@@ -446,36 +430,80 @@ interface ChapterImage {
 
 ### `GET /search`
 
-按标题或作者搜索漫画。
+搜索漫画，可选附带在 `searchFilters` 中声明的筛选条件。
 
 **查询参数**
 
-| 参数          | 类型      | 默认值  | 必填 | 说明                                                                        |
-| :------------ | :-------- | :------ | :--- | :-------------------------------------------------------------------------- |
-| `query`       | `string`  | `null`  | 是   | 搜索查询字符串。                                                            |
-| `page`        | `number`  | `1`     | 否   | 要获取的页码。                                                              |
-| `genre`       | `string`  | 省略    | 否   | 预定义漫画类型或 `"custom"`。                                               |
-| `customGenre` | `string`  | 省略    | 否   | `genre=custom` 时指定完整的自定义类型名称，需要启用 `searchByCustomGenre`。 |
-| `status`      | `number`  | 省略    | 否   | `1` 表示连载中，`2` 表示已完结。                                            |
-| `sortBy`      | `string`  | 省略    | 否   | `updateTime`、`popularity` 或 `custom`。参阅[排序](#sorting)。              |
-| `customSort`  | `string`  | 省略    | 否   | `sortBy=custom` 时指定完整的自定义排序名称。                                |
-| `isAuthor`    | `boolean` | `false` | 否   | 搜索作者字段而不是标题字段。                                                |
+| 参数      | 类型     | 默认值 | 必填 | 说明                                                                               |
+| :-------- | :------- | :----- | :--- | :--------------------------------------------------------------------------------- |
+| `query`   | `string` | `null` | 是   | 搜索查询字符串。                                                                   |
+| `page`    | `number` | `1`    | 否   | 要获取的页码。                                                                     |
+| `filters` | `string` | 省略   | 否   | 匹配 `searchFilters` 的 JSON 编码 `FilterValue[]` 数组。未设置任何筛选条件时省略。 |
 
 **响应 — `200 OK`**
 
 返回与 [`GET /manga`](#get-manga) 相同的 `MangaListResponse` 结构。
 
-<span id="sorting"></span>
+<span id="filters"></span>
 
-### 排序
+## 筛选器
 
-Mankai 会省略未设置的筛选及排序参数。省略 `sortBy` 时，应采用内容源的默认顺序。预定义类型、自定义类型与状态筛选需要启用相应的 `listByGenre`、`searchByGenre`、`listByCustomGenre`、`searchByCustomGenre`、`listByStatus` 或 `searchByStatus`。
+在 `GET /` 中使用 `listFilters` 和 `searchFilters` 声明 [`GET /manga`](#get-manga) 和 [`GET /search`](#get-search) 可用的筛选器。Mankai 根据这些定义渲染筛选面板，并将当前启用的筛选值作为 JSON 编码的 `FilterValue[]` 数组通过 `filters` 查询参数发送。
 
-| 排序选项     | 排序方式           | 列表能力           | 搜索能力             |
-| :----------- | :----------------- | :----------------- | :------------------- |
-| `updateTime` | 最近更新的排在前面 | `listByUpdateTime` | `searchByUpdateTime` |
-| `popularity` | 人气最高的排在前面 | `listByPopularity` | `searchByPopularity` |
-| `custom`     | 内容源自定义顺序   | `listByCustomSort` | `searchByCustomSort` |
+```ts
+interface Filter {
+  key: string
+  name: string
+  description?: string
+  type:
+    | 'number'
+    | 'slider'
+    | 'boolean'
+    | 'select'
+    | 'multiSelect'
+    | 'range'
+    | 'sort'
+  defaultValue?: FilterValueType
+  choices?: { values: string[]; names?: Record<string, string> }
+  number?: { min?: number; max?: number; step?: number }
+  sort?: { supportsDirection?: boolean }
+  localizations?: Record<string, FilterLocalization>
+}
+
+interface FilterRangeValue {
+  min?: number
+  max?: number
+}
+
+interface FilterSortValue {
+  value: string
+  ascending?: boolean
+}
+
+type FilterValueType =
+  number | boolean | string | string[] | FilterRangeValue | FilterSortValue
+
+interface FilterValue {
+  key: string
+  value: FilterValueType
+}
+```
+
+| 类型          | 值                 | 选项                                                                                                                  |
+| :------------ | :----------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| `number`      | 数字               | `number` 设置可选的 `min`、`max` 和正数 `step`。                                                                      |
+| `slider`      | 数字               | `number` 设置可选的 `min`、`max` 和正数 `step`。默认范围为 `0` 到 `100`，默认步长为 `1`。                             |
+| `boolean`     | 布尔值             | 开关。                                                                                                                |
+| `select`      | 字符串             | 从 `choices.values` 中选择一个值。                                                                                    |
+| `multiSelect` | 字符串数组         | 从 `choices.values` 中选择零个或多个不同的值，顺序与 `choices.values` 一致。                                          |
+| `range`       | `FilterRangeValue` | 开放式或有界的数值区间（`min`、`max`）。`number` 设置可选的 `min`、`max` 和正数 `step`。                              |
+| `sort`        | `FilterSortValue`  | 从 `choices.values` 中选择一个 `value`。设置 `sort.supportsDirection: true` 可选择 `ascending`（`true` 或 `false`）。 |
+
+每个筛选器都需要非空白的 `key` 和 `name`。`select`、`multiSelect` 和 `sort` 的 `choices.values` 必须包含至少一个不重复的字符串，并可通过 `choices.names` 将值映射为显示标签。`defaultValue` 必须与筛选器类型和已声明的选项匹配。
+
+Mankai 会根据各筛选器的 `defaultValue` 初始化启用值，并省略未设置 `defaultValue` 的空筛选器（包括值为 `false` 的布尔值、空的 `multiSelect` 数组以及空的区间）。数值和区间边界会限制在 `min` 和 `max` 之间并按 `step` 对齐。没有任何启用的筛选器时，会省略 `filters` 查询参数。
+
+在单个筛选器中添加 `localizations` 即可翻译标签和选项名称。请参阅[筛选器本地化](/zh-cn/api/localizations/#filter-localizations)。
 
 <span id="suggestion"></span>
 

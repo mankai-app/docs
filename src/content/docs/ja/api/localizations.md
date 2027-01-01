@@ -13,6 +13,19 @@ JavaScript プラグイン、Mankai 互換サーバー、リモート画像処�
 
 Mankai は言語タグの完全一致を試し、見つからなければ末尾のサブタグを順に除きます。たとえば `zh-Hant-TW` → `zh-Hant` → `zh` の順です。キーは大文字と小文字を区別し、ハイフンを使います。`zh-TW` は `zh-Hant` には一致しません。最初に一致したエントリーで省略されたフィールドや `null` のフィールドには、別の言語エントリーではなく基本のメタデータを使います。一致するエントリーがなければ、すべて基本の値を使います。
 
+<span id="built-in-localization-keys"></span>
+
+## 組み込みローカライズキー
+
+表示文字列の先頭に `l10n:` を付けると、Mankai の組み込みローカライズテーブルから翻訳が解決されます（例: `l10n:genre`、`l10n:status`、`l10n:sortBy`、`l10n:action`）。`l10n:` 接頭辞のない文字列はそのまま表示されます。
+
+`l10n:` 文字列は次の項目で解決されます。
+
+- ソースメタデータ: `name`、`description`、`authors`
+- フィルターのラベル: `name`、`description`、`choices.names`（ローカライズの上書きを含む）
+- 設定のラベル: `name`、`description`、`group.footer`、`text.placeholder`、`list.placeholder`、`choices.names`（ローカライズの上書きを含む）
+- 漫画、詳細な漫画情報、チャプター、チャプターグループ: `title`、`description`、`authors`、`genres`、`remarks`、チャプターの `title`、チャプターグループの `title`
+
 <span id="source-localizations"></span>
 
 ## ソースメタデータのローカライズ
@@ -27,16 +40,10 @@ interface PluginLocalization {
   repository?: string
   icon?: string
   homePage?: string
-  availableCustomGenres?: string[]
-  availableCustomSorts?: string[]
 }
 ```
 
-JavaScript プラグインと Mankai 互換ソースでは、ローカライズされた `availableCustomGenres` が元の絞り込み候補をすべて置き換えます。その言語でカスタムジャンルの候補を表示しない場合は `[]` を指定します。Mankai は一覧取得や検索で選択された文字列を `customGenre` として渡すため、公開するすべての候補リストの文字列を受け付けてください。
-
-JavaScript プラグインと Mankai 互換ソースでは、ローカライズされた `availableCustomSorts` が元のカスタム並び替え候補をすべて置き換えます。エディター対応ソースでも利用できます。その言語でカスタム並び替えの候補を表示しない場合は `[]` を指定します。Mankai は一覧取得や検索で選択された文字列を `customSort` として渡すため、公開するすべての候補リストの文字列を受け付けてください。
-
-JavaScript プラグインとリモート画像処理サービスでは、[設定項目ごと](#configuration-localizations)にラベルを翻訳できます。Mankai 互換ソースでは、アプリに組み込まれたログイン欄を使用します。
+JavaScript プラグインと Mankai 互換ソースでは、[フィルターごと](#filter-localizations)にラベルを翻訳できます。JavaScript プラグインとリモート画像処理サービスでは、[設定項目ごと](#configuration-localizations)にラベルを翻訳できます。Mankai 互換ソースでは、アプリに組み込まれたログイン欄を使用します。
 
 <span id="remote-image-processor-localizations"></span>
 
@@ -63,6 +70,22 @@ Core ML モデルのメタデータ JSON に `localizations` を追加します�
 interface CoreMLModelLocalization {
   name?: string
   description?: string
+}
+```
+
+<span id="filter-localizations"></span>
+
+## フィルターのローカライズ
+
+JavaScript プラグインや Mankai 互換ソースでは、`listFilters` や `searchFilters` の各フィルターに `localizations` を追加して翻訳できます。キーには[言語の照合規則](#language-matching)に従った言語タグを使います。
+
+`select`、`multiSelect`、`sort` フィルターでは、`choices` に `choices.values` の元の値をキーとして翻訳したラベルを指定します。翻訳を省略すると元の表示名が使われ、表示名を指定していない場合は元の値が表示されます。`FilterValue[]` では元のフィルターキーと選択肢の値が使われます。
+
+```ts
+interface FilterLocalization {
+  name?: string
+  description?: string
+  choices?: Record<string, string>
 }
 ```
 
