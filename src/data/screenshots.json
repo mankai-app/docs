@@ -834,5 +834,43 @@
         "height": 2006
       }
     }
+  },
+  "reading-time": {
+    "duo": {
+      "dark": {
+        "src": "/screenshots/en/guides/reading-time-duo-dark.webp",
+        "width": 2852,
+        "height": 2006
+      },
+      "light": {
+        "src": "/screenshots/en/guides/reading-time-duo-light.webp",
+        "width": 2852,
+        "height": 2006
+      }
+    },
+    "phone": {
+      "dark": {
+        "src": "/screenshots/en/guides/reading-time-phone-dark.webp",
+        "width": 1206,
+        "height": 2622
+      },
+      "light": {
+        "src": "/screenshots/en/guides/reading-time-phone-light.webp",
+        "width": 1206,
+        "height": 2622
+      }
+    },
+    "tablet": {
+      "dark": {
+        "src": "/screenshots/en/guides/reading-time-tablet-dark.webp",
+        "width": 2360,
+        "height": 1640
+      },
+      "light": {
+        "src": "/screenshots/en/guides/reading-time-tablet-light.webp",
+        "width": 2360,
+        "height": 1640
+      }
+    }
   }
 }
